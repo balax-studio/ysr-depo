@@ -1,7 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
-import { logoutUser } from "@/lib/local-store";
+import React, { useEffect, useState } from "react";
+import { getExportPayload, logoutUser } from "@/lib/local-store";
+import {
+  connectLocalFolder,
+  getSyncState,
+  subscribeSyncState,
+  type SyncState,
+} from "@/lib/folder-sync";
 import { NavTab, Staff } from "./types";
 
 interface AppShellProps {
@@ -41,6 +47,11 @@ export default function AppShell({
   const [phone, setPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [syncState, setSyncState] = useState<SyncState>(() => getSyncState());
+
+  useEffect(() => {
+    return subscribeSyncState(setSyncState);
+  }, []);
 
   const activeStaff = staffList.find((s) => s.id === activeStaffId) ?? null;
 
@@ -116,6 +127,24 @@ export default function AppShell({
                 </option>
               ))}
             </select>
+            <button
+              type="button"
+              onClick={() => void connectLocalFolder(getExportPayload())}
+              title={
+                syncState.connected
+                  ? `Otomatik senkron aktif (${syncState.folderName}) - Son: ${syncState.lastSyncAt || "-"}`
+                  : "Tarihli klasöre otomatik yedekleme için klasör seç"
+              }
+              className={`min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold transition-colors ${
+                syncState.connected
+                  ? "bg-[#15803D] border-[#16A34A] text-white"
+                  : "bg-[#26282C] hover:bg-[#32353B] border-[#4B4E54] text-[#EAE8E3]"
+              }`}
+            >
+              {syncState.connected
+                ? `Klasör: ${syncState.folderName} (Oto)`
+                : "Yerel Klasör Bağla"}
+            </button>
             <button
               type="button"
               onClick={() => setShowAddStaff((v) => !v)}

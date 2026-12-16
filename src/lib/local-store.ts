@@ -1,4 +1,5 @@
 import type { Material, Movement, Order, OrderStatus, Site, Staff } from "@/components/types";
+import { syncToLocalFolder } from "@/lib/folder-sync";
 
 export interface AuthUser {
   username: string;
@@ -143,7 +144,32 @@ function loadStore(): StoreData {
 
 function saveStore(data: StoreData): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORE_KEY, JSON.stringify(data));
+  const json = JSON.stringify(data, null, 2);
+  window.localStorage.setItem(STORE_KEY, json);
+  void syncToLocalFolder(json, buildMovementsCsv(data.movements));
+}
+
+export function getExportPayload(): { json: string; csv: string } {
+  const s = loadStore();
+  return {
+    json: JSON.stringify(s, null, 2),
+    csv: buildMovementsCsv(s.movements),
+  };
+}
+
+export function restoreStoreFromJson(jsonText: string): void {
+  const parsed = JSON.parse(jsonText) as StoreData;
+  if (
+    !parsed ||
+    !Array.isArray(parsed.sites) ||
+    !Array.isArray(parsed.staff) ||
+    !Array.isArray(parsed.materials) ||
+    !Array.isArray(parsed.movements) ||
+    !Array.isArray(parsed.orders)
+  ) {
+    throw new Error("Geçersiz yedek dosyası formatı.");
+  }
+  saveStore(parsed);
 }
 
 export function getSession(): AuthUser | null {
@@ -378,20 +404,7 @@ export function updateOrderStatus(id: number, status: OrderStatus, createMovemen
   return order;
 }
 
-export function downloadMovementsCsv(siteId?: string, startDate?: string, endDate?: string): void {
-  const s = loadStore();
-  let rows = s.movements;
-  if (siteId) {
-    const sid = Number(siteId);
-    rows = rows.filter((r) => r.site_id === sid);
-  }
-  if (startDate) {
-    rows = rows.filter((r) => r.created_at.slice(0, 10) >= startDate);
-  }
-  if (endDate) {
-    rows = rows.filter((r) => r.created_at.slice(0, 10) <= endDate);
-  }
-
+export function buildMovementsCsv(rows: Movement[]): string {
   const typeLabel = (t: Movement["type"]) =>
     t === "in" ? "Giriş" : t === "out" ? "Şantiyeye Çıkış" : "Şantiyeden İade";
 
@@ -417,7 +430,24 @@ export function downloadMovementsCsv(siteId?: string, startDate?: string, endDat
       .join(";")
   );
 
-  const csv = "\uFEFF" + [header, ...lines].join("\r\n");
+  return "\uFEFF" + [header, ...lines].join("\r\n");
+}
+
+export function downloadMovementsCsv(siteId?: string, startDate?: string, endDate?: string): void {
+  const s = loadStore();
+  let rows = s.movements;
+  if (siteId) {
+    const sid = Number(siteId);
+    rows = rows.filter((r) => r.site_id === sid);
+  }
+  if (startDate) {
+    rows = rows.filter((r) => r.created_at.slice(0, 10) >= startDate);
+  }
+  if (endDate) {
+    rows = rows.filter((r) => r.created_at.slice(0, 10) <= endDate);
+  }
+
+  const csv = buildMovementsCsv(rows);
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

@@ -1,7 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
-import { addSite, downloadMovementsCsv } from "@/lib/local-store";
+import React, { useEffect, useState } from "react";
+import {
+  addSite,
+  downloadMovementsCsv,
+  getExportPayload,
+  restoreStoreFromJson,
+} from "@/lib/local-store";
+import {
+  connectLocalFolder,
+  getSyncState,
+  subscribeSyncState,
+  syncToLocalFolder,
+  type SyncState,
+} from "@/lib/folder-sync";
 import { Site } from "./types";
 
 interface SitesReportsViewProps {
@@ -17,6 +29,27 @@ export default function SitesReportsView({
   const [location, setLocation] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [syncState, setSyncState] = useState<SyncState>(() => getSyncState());
+  const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    return subscribeSyncState(setSyncState);
+  }, []);
+
+  async function handleRestoreFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      restoreStoreFromJson(text);
+      setRestoreMsg("Yedek başarıyla geri yüklendi.");
+      await onSiteCreated();
+    } catch (err) {
+      setError((err as Error).message || "Yedek geri yüklenemedi.");
+    } finally {
+      e.target.value = "";
+    }
+  }
 
   // Export filters
   const [exportSiteId, setExportSiteId] = useState("");
@@ -197,6 +230,76 @@ export default function SitesReportsView({
             ))}
           </div>
         )}
+      </section>
+
+      {/* Local Folder Auto-Sync Card */}
+      <section className="bg-[#FFFFFF] border border-[#D6D3CD] rounded-[4px] p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <div>
+            <h3 className="font-display font-bold text-base text-[#18191B]">
+              Tarihli Yerel Klasöre Otomatik Senkronizasyon
+            </h3>
+            <p className="text-xs text-[#6E7178] mt-0.5">
+              Seçtiğiniz klasörün içine her gün için tarihli klasör (<code>YYYY-MM-DD/</code>) açar; her işlemde JSON yedek ve Excel CSV dosyasını otomatik kaydeder.
+            </p>
+          </div>
+          <span
+            className={`px-2.5 py-1 rounded-[2px] text-xs font-mono font-semibold ${
+              syncState.connected
+                ? "bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC]"
+                : "bg-[#EAE8E3] text-[#4B4E54] border border-[#D6D3CD]"
+            }`}
+          >
+            {syncState.connected ? `Bağlı: ${syncState.folderName}` : "Bağlı Değil"}
+          </span>
+        </div>
+
+        {syncState.lastSyncAt && (
+          <div className="text-xs font-mono text-[#4B4E54] mb-3">
+            Son otomatik kayıt: {syncState.lastSyncAt}
+          </div>
+        )}
+        {syncState.error && (
+          <div className="mb-3 px-3 py-2 bg-[#FEF2F2] border border-[#B91C1C] text-[#B91C1C] text-xs">
+            {syncState.error}
+          </div>
+        )}
+        {restoreMsg && (
+          <div className="mb-3 px-3 py-2 bg-[#DCFCE7] border border-[#15803D] text-[#15803D] text-xs">
+            {restoreMsg}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void connectLocalFolder(getExportPayload())}
+            className="min-h-[44px] px-4 rounded-[4px] bg-[#D9531E] hover:bg-[#B84315] text-white text-sm font-semibold transition-colors"
+          >
+            {syncState.connected ? "Klasörü Değiştir" : "Klasör Seç & Bağla"}
+          </button>
+          {syncState.connected && (
+            <button
+              type="button"
+              onClick={() => {
+                const payload = getExportPayload();
+                void syncToLocalFolder(payload.json, payload.csv);
+              }}
+              className="min-h-[44px] px-4 rounded-[4px] bg-[#18191B] hover:bg-[#2E3035] text-white text-sm font-semibold transition-colors"
+            >
+              Şimdi Senkronize Et
+            </button>
+          )}
+          <label className="min-h-[44px] px-4 rounded-[4px] bg-[#EAE8E3] hover:bg-[#D6D3CD] text-[#18191B] border border-[#D6D3CD] text-sm font-semibold inline-flex items-center cursor-pointer transition-colors">
+            Yedekten Geri Yükle (.json)
+            <input
+              type="file"
+              accept=".json,application/json"
+              onChange={handleRestoreFile}
+              className="hidden"
+            />
+          </label>
+        </div>
       </section>
     </div>
   );
