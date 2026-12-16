@@ -128,6 +128,24 @@ function seedData(): StoreData {
   return { sites, staff, materials, movements, orders, nextId: 100 };
 }
 
+const LEGACY_STAFF_MAP: Record<string, string> = {
+  "Yaşar Yılmaz": "Yaşar Okudan",
+  "Cihat Demir": "Cihat Okudan",
+  "Harun Kaya": "Harun Efe",
+  "Nurullah Şahin": "Nurullah Canpolat",
+};
+
+function migrateLegacyStaffNames(data: StoreData): boolean {
+  let changed = false;
+  for (const st of data.staff) {
+    if (LEGACY_STAFF_MAP[st.name]) {
+      st.name = LEGACY_STAFF_MAP[st.name];
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 function loadStore(): StoreData {
   if (typeof window === "undefined") return seedData();
   try {
@@ -137,7 +155,11 @@ function loadStore(): StoreData {
       window.localStorage.setItem(STORE_KEY, JSON.stringify(initial));
       return initial;
     }
-    return JSON.parse(raw) as StoreData;
+    const parsed = JSON.parse(raw) as StoreData;
+    if (migrateLegacyStaffNames(parsed)) {
+      window.localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
+    }
+    return parsed;
   } catch {
     return seedData();
   }
@@ -155,9 +177,13 @@ export async function syncFromCloud(): Promise<boolean> {
   if (typeof window === "undefined") return false;
   const remote = await pullCloudState<StoreData>();
   if (remote && Array.isArray(remote.materials) && Array.isArray(remote.sites)) {
+    const migrated = migrateLegacyStaffNames(remote);
     const json = JSON.stringify(remote, null, 2);
     window.localStorage.setItem(STORE_KEY, json);
     void syncToLocalFolder(json, buildMovementsCsv(remote.movements || []));
+    if (migrated) {
+      void pushCloudState(remote);
+    }
     return true;
   }
   // Bulut boşsa mevcut yerel veriyi ilk kez buluta gönder
