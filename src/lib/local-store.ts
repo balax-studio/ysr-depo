@@ -38,6 +38,7 @@ interface StoreData {
   tools?: ToolAsset[];
   suppliers?: Supplier[];
   depots?: Depot[];
+  passwords?: Record<string, string>;
   nextId: number;
 }
 
@@ -165,12 +166,35 @@ export function getSession(): AuthUser | null {
 export function loginUser(username: string, password: string): AuthUser {
   const key = username.trim().toLowerCase();
   const user = USERS[key];
-  if (!user || user.password !== password) {
+  const s = loadStore();
+  const expectedPassword = s.passwords?.[key] || user?.password;
+  if (!user || expectedPassword !== password) {
     throw new Error("Kullanıcı adı veya şifre hatalı.");
   }
   const session: AuthUser = { username: key, displayName: user.displayName };
   window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   return session;
+}
+
+export function changeUserPassword(
+  username: string,
+  oldPassword: string,
+  newPassword: string
+): void {
+  const key = username.trim().toLowerCase();
+  const user = USERS[key];
+  if (!user) throw new Error("Kullanıcı bulunamadı.");
+  const s = loadStore();
+  const currentPass = s.passwords?.[key] || user.password;
+  if (currentPass !== oldPassword) {
+    throw new Error("Mevcut şifre hatalı.");
+  }
+  if (newPassword.trim().length < 3) {
+    throw new Error("Yeni şifre en az 3 karakter olmalıdır.");
+  }
+  if (!s.passwords) s.passwords = {};
+  s.passwords[key] = newPassword.trim();
+  saveStore(s);
 }
 
 export function logoutUser(): void {

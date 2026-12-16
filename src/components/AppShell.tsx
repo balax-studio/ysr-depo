@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { getExportPayload, logoutUser } from "@/lib/local-store";
+import { changeUserPassword, getExportPayload, logoutUser, syncFromCloud } from "@/lib/local-store";
+import { normalizeTr } from "@/lib/excel-import";
 import {
   connectLocalFolder,
   getSyncState,
@@ -13,8 +14,7 @@ import {
   subscribeCloudState,
   type CloudSyncState,
 } from "@/lib/cloud-sync";
-import { syncFromCloud } from "@/lib/local-store";
-import { NavTab, Staff } from "./types";
+import { Material, NavTab, Order, Site, Staff, ToolAsset } from "./types";
 
 interface AppShellProps {
   activeTab: NavTab;
@@ -25,6 +25,10 @@ interface AppShellProps {
   onAddStaff: (payload: { name: string; role: string; phone: string }) => Promise<void>;
   criticalCount: number;
   currentUser?: { username: string; displayName: string };
+  materials?: Material[];
+  sites?: Site[];
+  orders?: Order[];
+  tools?: ToolAsset[];
   children: React.ReactNode;
 }
 
@@ -46,6 +50,10 @@ export default function AppShell({
   onAddStaff,
   criticalCount,
   currentUser,
+  materials = [],
+  sites = [],
+  orders = [],
+  tools = [],
   children,
 }: AppShellProps) {
   const [showAddStaff, setShowAddStaff] = useState(false);
@@ -57,6 +65,13 @@ export default function AppShell({
   const [syncState, setSyncState] = useState<SyncState>(() => getSyncState());
   const [cloudState, setCloudState] = useState<CloudSyncState>(() => getCloudState());
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [showProfile, setShowProfile] = useState(false);
+  const [showNotifs, setShowNotifs] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [globalQuery, setGlobalQuery] = useState("");
+  const [oldPass, setOldPass] = useState("");
+  const [newPass, setNewPass] = useState("");
+  const [passMsg, setPassMsg] = useState<string | null>(null);
 
   useEffect(() => {
     const saved = window.localStorage.getItem("ysr_theme_v1");
@@ -67,6 +82,11 @@ export default function AppShell({
     const unsub1 = subscribeSyncState(setSyncState);
     const unsub2 = subscribeCloudState(setCloudState);
     const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setShowSearch((v) => !v);
+        setGlobalQuery("");
+      }
       if (e.altKey && e.key >= "1" && e.key <= "6") {
         const idx = Number(e.key) - 1;
         if (TABS[idx]) {
@@ -137,13 +157,93 @@ export default function AppShell({
           </div>
 
           {/* Aktif Personel (Giriş Yapan Kişiye Kilitli) */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-[#D6D3CD] font-medium hidden sm:inline">
-              Aktif Personel:
-            </span>
-            <span className="min-h-[44px] px-3 rounded-[4px] bg-[#26282C] text-white border border-[#4B4E54] text-sm font-medium inline-flex items-center">
-              {activeStaff ? `${activeStaff.name} (${activeStaff.role})` : currentUser?.displayName || "Personel"}
-            </span>
+          <div className="flex flex-wrap items-center gap-2 relative">
+            <button
+              type="button"
+              onClick={() => {
+                setShowSearch(true);
+                setGlobalQuery("");
+              }}
+              className="min-h-[44px] px-3 rounded-[4px] bg-[#26282C] hover:bg-[#32353B] text-[#EAE8E3] border border-[#4B4E54] text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <span>Ara</span>
+              <span className="hidden sm:inline font-mono text-[10px] text-[#9E9A93]">Ctrl+K</span>
+            </button>
+
+            {/* Bildirim Zili */}
+            {(() => {
+              const activeOrdersCount = orders.filter(
+                (o) => o.status === "Sipariş Verildi" || o.status === "Yolda"
+              ).length;
+              const over30ToolsCount = tools.filter(
+                (t) =>
+                  t.status === "Şantiyede" &&
+                  t.updated_at &&
+                  Date.now() - Date.parse(t.updated_at.replace(" ", "T")) > 30 * 24 * 60 * 60 * 1000
+              ).length;
+              const notifCount = criticalCount + activeOrdersCount + over30ToolsCount;
+              return (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowNotifs((v) => !v);
+                      setShowProfile(false);
+                    }}
+                    className="min-h-[44px] px-3 rounded-[4px] bg-[#26282C] hover:bg-[#32353B] text-[#EAE8E3] border border-[#4B4E54] text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <span>Bildirim</span>
+                    {notifCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-[2px] bg-[#D9531E] text-white font-mono text-[10px]">
+                        {notifCount}
+                      </span>
+                    )}
+                  </button>
+                  {showNotifs && (
+                    <div className="absolute right-0 mt-1 w-72 bg-white text-[#18191B] border-2 border-[#18191B] rounded-[4px] z-50 p-3 space-y-2 text-xs">
+                      <div className="font-bold border-b border-[#D6D3CD] pb-1.5 flex justify-between">
+                        <span>Sistem Uyarıları</span>
+                        <button type="button" onClick={() => setShowNotifs(false)} className="text-[#6E7178]">×</button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onTabChange("materials");
+                          setShowNotifs(false);
+                        }}
+                        className="w-full text-left p-2 rounded-[4px] hover:bg-[#F4F3F0] flex justify-between"
+                      >
+                        <span>Kritik Stok</span>
+                        <span className="font-mono font-bold text-[#B91C1C]">{criticalCount}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onTabChange("orders");
+                          setShowNotifs(false);
+                        }}
+                        className="w-full text-left p-2 rounded-[4px] hover:bg-[#F4F3F0] flex justify-between"
+                      >
+                        <span>Açık Siparişler</span>
+                        <span className="font-mono font-bold text-[#1D4ED8]">{activeOrdersCount}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onTabChange("tools");
+                          setShowNotifs(false);
+                        }}
+                        className="w-full text-left p-2 rounded-[4px] hover:bg-[#F4F3F0] flex justify-between"
+                      >
+                        <span>30+ Gün Sahada Alet</span>
+                        <span className="font-mono font-bold text-[#B45309]">{over30ToolsCount}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
             <button
               type="button"
               onClick={() => void syncFromCloud()}
@@ -168,58 +268,114 @@ export default function AppShell({
                 ? "Bulut: Hata"
                 : "Bulut"}
             </button>
-            <button
-              type="button"
-              onClick={() => void connectLocalFolder(getExportPayload())}
-              title={
-                syncState.connected
-                  ? `Otomatik senkron aktif (${syncState.folderName}) - Son: ${syncState.lastSyncAt || "-"}`
-                  : "Tarihli klasöre otomatik yedekleme için klasör seç"
-              }
-              className={`hidden sm:inline-flex items-center min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold transition-colors ${
-                syncState.connected
-                  ? "bg-[#15803D] border-[#16A34A] text-white"
-                  : "bg-[#26282C] hover:bg-[#32353B] border-[#4B4E54] text-[#EAE8E3]"
-              }`}
-            >
-              {syncState.connected
-                ? `Klasör: ${syncState.folderName} (Oto)`
-                : "Yerel Klasör Bağla"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const next = theme === "dark" ? "light" : "dark";
-                setTheme(next);
-                document.documentElement.setAttribute("data-theme", next);
-                window.localStorage.setItem("ysr_theme_v1", next);
-              }}
-              className="min-h-[44px] px-3 rounded-[4px] bg-[#26282C] hover:bg-[#32353B] text-[#EAE8E3] border border-[#4B4E54] text-xs font-semibold transition-colors"
-            >
-              {theme === "dark" ? "Açık Mod" : "Koyu Mod"}
-            </button>
+
             <button
               type="button"
               onClick={() => setShowAddStaff((v) => !v)}
-              className="min-h-[44px] px-3 rounded-[4px] bg-[#26282C] hover:bg-[#32353B] text-white border border-[#4B4E54] text-sm font-medium transition-colors"
+              className="min-h-[44px] px-3 rounded-[4px] bg-[#26282C] hover:bg-[#32353B] text-white border border-[#4B4E54] text-xs font-semibold transition-colors"
             >
               {showAddStaff ? "Kapat" : "+ Personel"}
             </button>
+
             {currentUser && (
-              <div className="flex items-center gap-2 pl-2 border-l border-[#4B4E54]">
-                <span className="px-2.5 py-1 rounded-[2px] bg-[#26282C] border border-[#4B4E54] text-xs font-semibold text-[#EAE8E3]">
-                  {currentUser.displayName}
-                </span>
+              <div className="relative">
                 <button
                   type="button"
-                  onClick={async () => {
-                    logoutUser();
-                    window.location.reload();
+                  onClick={() => {
+                    setShowProfile((v) => !v);
+                    setShowNotifs(false);
+                    setPassMsg(null);
                   }}
-                  className="min-h-[44px] px-3 rounded-[4px] bg-[#26282C] hover:bg-[#B91C1C] text-white border border-[#4B4E54] text-xs font-semibold transition-colors"
+                  className="min-h-[44px] px-3 rounded-[4px] bg-[#D9531E] hover:bg-[#B84214] text-white text-xs font-semibold inline-flex items-center gap-1.5"
                 >
-                  Çıkış Yap
+                  <span>{currentUser.displayName}</span>
+                  <span>▼</span>
                 </button>
+                {showProfile && (
+                  <div className="absolute right-0 mt-1 w-72 bg-white text-[#18191B] border-2 border-[#18191B] rounded-[4px] z-50 p-3 space-y-3 text-xs">
+                    <div className="border-b border-[#D6D3CD] pb-2 flex justify-between items-center">
+                      <div>
+                        <div className="font-bold text-sm">{currentUser.displayName}</div>
+                        <div className="text-[#6E7178]">{activeStaff?.role || "Personel"}</div>
+                      </div>
+                      <button type="button" onClick={() => setShowProfile(false)} className="text-[#6E7178] text-sm">×</button>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = theme === "dark" ? "light" : "dark";
+                          setTheme(next);
+                          document.documentElement.setAttribute("data-theme", next);
+                          window.localStorage.setItem("ysr_theme_v1", next);
+                        }}
+                        className="w-full min-h-[38px] px-3 rounded-[4px] bg-[#F4F3F0] hover:bg-[#EAE8E3] text-left font-semibold"
+                      >
+                        Tema: {theme === "dark" ? "Açık Moda Geç" : "Koyu Moda Geç"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void connectLocalFolder(getExportPayload())}
+                        className="w-full min-h-[38px] px-3 rounded-[4px] bg-[#F4F3F0] hover:bg-[#EAE8E3] text-left font-semibold"
+                      >
+                        {syncState.connected ? `Klasör: ${syncState.folderName}` : "Yerel Klasör Bağla"}
+                      </button>
+                    </div>
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        setPassMsg(null);
+                        try {
+                          changeUserPassword(currentUser.username, oldPass, newPass);
+                          setOldPass("");
+                          setNewPass("");
+                          setPassMsg("Şifre güncellendi.");
+                        } catch (err) {
+                          setPassMsg((err as Error).message);
+                        }
+                      }}
+                      className="border-t border-[#D6D3CD] pt-2 space-y-1.5"
+                    >
+                      <div className="font-semibold text-[#4B4E54]">Şifre Değiştir</div>
+                      <input
+                        type="password"
+                        value={oldPass}
+                        onChange={(e) => setOldPass(e.target.value)}
+                        placeholder="Mevcut şifre"
+                        className="w-full min-h-[36px] px-2 rounded-[4px] border border-[#9E9A93]"
+                        required
+                      />
+                      <input
+                        type="password"
+                        value={newPass}
+                        onChange={(e) => setNewPass(e.target.value)}
+                        placeholder="Yeni şifre (en az 3 karakter)"
+                        className="w-full min-h-[36px] px-2 rounded-[4px] border border-[#9E9A93]"
+                        required
+                      />
+                      <button
+                        type="submit"
+                        className="w-full min-h-[36px] rounded-[4px] bg-[#18191B] text-white font-semibold"
+                      >
+                        Şifreyi Güncelle
+                      </button>
+                      {passMsg && <div className="text-[11px] font-semibold text-[#0F766E]">{passMsg}</div>}
+                    </form>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        logoutUser();
+                        window.location.reload();
+                      }}
+                      className="w-full min-h-[38px] rounded-[4px] bg-[#FEE2E2] hover:bg-[#FCA5A5] text-[#B91C1C] font-semibold"
+                    >
+                      Çıkış Yap
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -355,6 +511,105 @@ export default function AppShell({
           );
         })}
       </nav>
+      {/* Global Ctrl+K Search Modal */}
+      {showSearch && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 flex items-start justify-center pt-20 p-4"
+          onClick={() => setShowSearch(false)}
+        >
+          <div
+            className="w-full max-w-lg bg-white text-[#18191B] border-2 border-[#18191B] rounded-[6px] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-3 bg-[#F4F3F0] border-b border-[#D6D3CD] flex items-center gap-2">
+              <input
+                type="text"
+                autoFocus
+                value={globalQuery}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setShowSearch(false);
+                }}
+                placeholder="Malzeme, şantiye, sipariş veya el aleti ara..."
+                className="w-full min-h-[42px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm focus:outline-none focus:border-[#D9531E]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowSearch(false)}
+                className="min-h-[42px] px-3 rounded-[4px] bg-[#EAE8E3] text-xs font-semibold"
+              >
+                Esc
+              </button>
+            </div>
+            <div className="max-h-80 overflow-y-auto divide-y divide-[#EAE8E3] text-xs">
+              {(() => {
+                const q = normalizeTr(globalQuery);
+                const matHits = materials
+                  .filter((m) => !q || normalizeTr(`${m.code || ""} ${m.brand || ""} ${m.name}`).includes(q))
+                  .slice(0, 8);
+                const siteHits = sites
+                  .filter((s) => !q || normalizeTr(`${s.name} ${s.location}`).includes(q))
+                  .slice(0, 5);
+                const toolHits = tools
+                  .filter((t) => !q || normalizeTr(`${t.serial_no} ${t.name}`).includes(q))
+                  .slice(0, 5);
+                if (matHits.length === 0 && siteHits.length === 0 && toolHits.length === 0) {
+                  return <div className="p-4 text-[#6E7178]">Sonuç bulunamadı.</div>;
+                }
+                return (
+                  <>
+                    {matHits.map((m) => (
+                      <button
+                        key={`m-${m.id}`}
+                        type="button"
+                        onClick={() => {
+                          onTabChange("materials");
+                          setShowSearch(false);
+                        }}
+                        className="w-full px-4 py-2.5 text-left hover:bg-[#F4F3F0] flex justify-between items-center"
+                      >
+                        <span>
+                          <strong className="font-mono mr-1.5">{m.code || `MLZ-${m.id}`}</strong>
+                          {m.name}
+                        </span>
+                        <span className="font-mono text-[#0F766E]">{m.stock} {m.unit}</span>
+                      </button>
+                    ))}
+                    {siteHits.map((s) => (
+                      <button
+                        key={`s-${s.id}`}
+                        type="button"
+                        onClick={() => {
+                          onTabChange("sites");
+                          setShowSearch(false);
+                        }}
+                        className="w-full px-4 py-2.5 text-left hover:bg-[#F4F3F0] flex justify-between items-center"
+                      >
+                        <span>Şantiye: <strong>{s.name}</strong></span>
+                        <span className="text-[#6E7178]">{s.location}</span>
+                      </button>
+                    ))}
+                    {toolHits.map((t) => (
+                      <button
+                        key={`t-${t.id}`}
+                        type="button"
+                        onClick={() => {
+                          onTabChange("tools");
+                          setShowSearch(false);
+                        }}
+                        className="w-full px-4 py-2.5 text-left hover:bg-[#F4F3F0] flex justify-between items-center"
+                      >
+                        <span>Alet: <strong>{t.name}</strong></span>
+                        <span className="text-[#6E7178]">{t.status}</span>
+                      </button>
+                    ))}
+                  </>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

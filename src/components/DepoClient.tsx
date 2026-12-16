@@ -128,6 +128,10 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
       onAddStaff={handleAddStaff}
       criticalCount={criticalCount}
       currentUser={currentUser}
+      materials={materials}
+      sites={sites}
+      orders={orders}
+      tools={tools}
     >
       {loadError && (
         <div className="mb-6 p-4 rounded-[6px] bg-[#FEE2E2] border border-[#FCA5A5] text-sm text-[#B91C1C] flex items-center justify-between gap-4">
