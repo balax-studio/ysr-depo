@@ -161,7 +161,7 @@ export function getAllData() {
     staff: s.staff,
     materials: s.materials.map((m) => ({
       ...m,
-      is_critical: m.stock <= m.min_stock,
+      is_critical: m.min_stock > 0 && m.stock <= m.min_stock,
     })),
     movements: s.movements,
     orders: s.orders,
@@ -213,7 +213,7 @@ export function addMaterial(
     unit: unit.trim(),
     stock,
     min_stock: minStock,
-    is_critical: stock <= minStock,
+    is_critical: minStock > 0 && stock <= minStock,
     created_at: nowIso(),
   };
   s.materials.push(item);
@@ -265,7 +265,7 @@ export function updateMaterialMinStock(id: number, minStock: number): Material {
   const mat = s.materials.find((m) => m.id === id);
   if (!mat) throw new Error("Malzeme bulunamadı.");
   mat.min_stock = minStock;
-  mat.is_critical = mat.stock <= minStock;
+  mat.is_critical = mat.min_stock > 0 && mat.stock <= mat.min_stock;
   saveStore(s);
   return mat;
 }
