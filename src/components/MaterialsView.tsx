@@ -24,6 +24,7 @@ export default function MaterialsView({
   onMaterialCreated,
 }: MaterialsViewProps) {
   const [name, setName] = useState("");
+  const [brand, setBrand] = useState("");
   const [unit, setUnit] = useState("Adet");
   const [stock, setStock] = useState("0");
   const [minStock, setMinStock] = useState("0");
@@ -75,9 +76,12 @@ export default function MaterialsView({
         name.trim(),
         unit.trim(),
         Number(stock || 0),
-        Number(minStock || 0)
+        Number(minStock || 0),
+        undefined,
+        brand.trim()
       );
       setName("");
+      setBrand("");
       setStock("0");
       setMinStock("0");
       await onMaterialCreated();
@@ -142,6 +146,19 @@ export default function MaterialsView({
               placeholder="Örn: Nervürlü İnşaat Demiri Ø12"
               className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B] focus:outline-none focus:border-[#D9531E]"
               required
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#4B4E54] mb-1">
+              Marka
+            </label>
+            <input
+              type="text"
+              value={brand}
+              onChange={(e) => setBrand(e.target.value)}
+              placeholder="Örn: Akçansa / Kalekim"
+              className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B] focus:outline-none focus:border-[#D9531E]"
             />
           </div>
 
@@ -370,6 +387,11 @@ export default function MaterialsView({
                       <span className="inline-block mr-2 px-1.5 py-0.5 rounded-[2px] bg-[#EAE8E3] text-[#4B4E54] font-mono text-xs">
                         {m.code || `MLZ-${m.id}`}
                       </span>
+                      {m.brand && (
+                        <span className="inline-block mr-2 px-1.5 py-0.5 rounded-[2px] bg-[#FEF3C7] text-[#B45309] text-xs font-semibold">
+                          {m.brand}
+                        </span>
+                      )}
                       {m.name}
                     </td>
                     <td className="py-3 px-4 text-[#4B4E54]">{m.unit}</td>

@@ -195,12 +195,20 @@ export function addSite(name: string, location?: string): Site {
   return item;
 }
 
-export function addMaterial(name: string, unit: string, stock: number, minStock: number, code?: string): Material {
+export function addMaterial(
+  name: string,
+  unit: string,
+  stock: number,
+  minStock: number,
+  code?: string,
+  brand?: string
+): Material {
   const s = loadStore();
   const id = s.nextId++;
   const item: Material = {
     id,
     code: (code?.trim() || `MLZ-${id}`).toUpperCase(),
+    brand: brand?.trim() || "",
     name: name.trim(),
     unit: unit.trim(),
     stock,
@@ -214,7 +222,7 @@ export function addMaterial(name: string, unit: string, stock: number, minStock:
 }
 
 export function applyMaterialImport(
-  rows: { code: string; name: string; unit: string; stock: number; min_stock: number; targetMaterialId: number | null }[]
+  rows: { code: string; brand?: string; name: string; unit: string; stock: number; min_stock: number; targetMaterialId: number | null }[]
 ): { updated: number; created: number } {
   const s = loadStore();
   let updated = 0;
@@ -228,6 +236,7 @@ export function applyMaterialImport(
         mat.min_stock = r.min_stock;
         mat.is_critical = mat.stock <= mat.min_stock;
         if (r.code) mat.code = r.code.toUpperCase();
+        if (r.brand) mat.brand = r.brand.trim();
         updated++;
         continue;
       }
@@ -236,6 +245,7 @@ export function applyMaterialImport(
     s.materials.push({
       id,
       code: (r.code?.trim() || `MLZ-${id}`).toUpperCase(),
+      brand: r.brand?.trim() || "",
       name: r.name.trim(),
       unit: r.unit.trim() || "Adet",
       stock: r.stock,

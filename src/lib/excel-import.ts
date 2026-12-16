@@ -4,6 +4,7 @@ import type { Material } from "@/components/types";
 export interface ImportPreviewRow {
   rowIndex: number;
   code: string;
+  brand: string;
   name: string;
   unit: string;
   stock: number;
@@ -68,6 +69,7 @@ export async function parseMaterialExcel(
   const result: ImportPreviewRow[] = [];
   rawRows.forEach((row, idx) => {
     const code = pickField(row, ["kod", "code", "sku", "malzeme kodu"]).toUpperCase();
+    const brand = pickField(row, ["marka", "brand"]);
     const name = pickField(row, ["malzeme adi", "malzeme", "ad", "isim", "name", "urun"]);
     if (!name && !code) return;
 
@@ -89,6 +91,7 @@ export async function parseMaterialExcel(
     result.push({
       rowIndex: idx + 2,
       code,
+      brand,
       name: name || (targetMaterialId ? existingMaterials.find((m) => m.id === targetMaterialId)?.name || code : code),
       unit,
       stock,
@@ -107,6 +110,7 @@ export async function parseMaterialExcel(
 export function downloadMaterialTemplateXlsx(materials: Material[]): void {
   const rows = materials.map((m) => ({
     Kod: m.code || `MLZ-${m.id}`,
+    Marka: m.brand || "",
     "Malzeme Adı": m.name,
     Birim: m.unit,
     "Mevcut Stok": m.stock,
@@ -122,6 +126,7 @@ export function downloadMaterialTemplateXlsx(materials: Material[]): void {
 export function downloadMovementTemplateXlsx(materials: Material[]): void {
   const rows = materials.map((m) => ({
     Kod: m.code || `MLZ-${m.id}`,
+    Marka: m.brand || "",
     "Malzeme Adı": m.name,
     Birim: m.unit,
     Miktar: "",
@@ -161,6 +166,7 @@ export async function parseMovementExcel(
 
   for (const row of rawRows) {
     const code = pickField(row, ["kod", "code", "sku", "malzeme kodu"]).toUpperCase();
+    const brand = pickField(row, ["marka", "brand"]);
     const name = pickField(row, ["malzeme adi", "malzeme", "ad", "isim", "name", "urun"]);
     const qty = toNum(pickField(row, ["miktar", "adet", "qty", "stok"]), 0);
     if (qty <= 0) continue;

@@ -11,6 +11,7 @@ export interface Staff {
 export interface Material {
   id: number;
   code?: string;
+  brand?: string;
   name: string;
   unit: string;
   stock: number;
