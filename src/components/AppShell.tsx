@@ -132,7 +132,7 @@ export default function AppShell({
 
           {/* Aktif Personel (Giriş Yapan Kişiye Kilitli) */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-[#9E9A93] font-medium hidden sm:inline">
+            <span className="text-xs text-[#D6D3CD] font-medium hidden sm:inline">
               Aktif Personel:
             </span>
             <span className="min-h-[44px] px-3 rounded-[4px] bg-[#26282C] text-white border border-[#4B4E54] text-sm font-medium inline-flex items-center">
@@ -263,8 +263,8 @@ export default function AppShell({
         )}
       </header>
 
-      {/* Navigation Tabs */}
-      <nav className="bg-white border-b border-[#D6D3CD] sticky top-0 z-20">
+      {/* Navigation Tabs (Desktop) */}
+      <nav className="hidden sm:block bg-white border-b border-[#D6D3CD] sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-2 sm:px-6 flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;

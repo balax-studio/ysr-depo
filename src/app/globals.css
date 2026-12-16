@@ -33,5 +33,7 @@ body {
 
 select {
   height: 44px;
-  line-height: 1.25;
+  line-height: 44px;
+  padding-top: 0;
+  padding-bottom: 0;
 }

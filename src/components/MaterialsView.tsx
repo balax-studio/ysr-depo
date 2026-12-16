@@ -420,30 +420,32 @@ export default function MaterialsView({
                 {b} ({brandCounts[b]})
               </button>
             ))}
-            <span className="mx-1 text-[#9E9A93]">|</span>
-            {(
-              [
-                { id: "all", label: "Tüm Stoklar" },
-                { id: "in_stock", label: "Stokta Var (>0)" },
-                { id: "critical", label: "Kritik Stok" },
-              ] as const
-            ).map((sf) => (
-              <button
-                key={sf.id}
-                type="button"
-                onClick={() => {
-                  setStockFilter(sf.id);
-                  setVisibleLimit(100);
-                }}
-                className={`min-h-[34px] px-2.5 rounded-[4px] text-xs font-semibold border ${
-                  stockFilter === sf.id
-                    ? "bg-[#0F766E] text-white border-[#0F766E]"
-                    : "bg-white text-[#4B4E54] border-[#D6D3CD]"
-                }`}
-              >
-                {sf.label}
-              </button>
-            ))}
+            <span className="hidden sm:inline mx-1 text-[#9E9A93]">|</span>
+            <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+              {(
+                [
+                  { id: "all", label: "Tüm Stoklar" },
+                  { id: "in_stock", label: "Stokta Var (>0)" },
+                  { id: "critical", label: "Kritik Stok" },
+                ] as const
+              ).map((sf) => (
+                <button
+                  key={sf.id}
+                  type="button"
+                  onClick={() => {
+                    setStockFilter(sf.id);
+                    setVisibleLimit(100);
+                  }}
+                  className={`min-h-[34px] px-2.5 rounded-[4px] text-xs font-semibold border ${
+                    stockFilter === sf.id
+                      ? "bg-[#0F766E] text-white border-[#0F766E]"
+                      : "bg-white text-[#4B4E54] border-[#D6D3CD]"
+                  }`}
+                >
+                  {sf.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
