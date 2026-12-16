@@ -220,7 +220,10 @@ export function getAllData() {
   return {
     sites: s.sites,
     staff: s.staff,
-    materials: s.materials,
+    materials: s.materials.map((m) => ({
+      ...m,
+      is_critical: m.stock <= m.min_stock,
+    })),
     movements: s.movements,
     orders: s.orders,
   };

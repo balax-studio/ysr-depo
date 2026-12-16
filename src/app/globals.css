@@ -30,3 +30,8 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+select {
+  height: 44px;
+  line-height: 1.25;
+}
