@@ -1,30 +1,32 @@
 @import "tailwindcss";
 
-@theme inline {
-  --font-display: var(--font-display), "Space Grotesk", "Inter", system-ui, sans-serif;
-  --font-sans: var(--font-sans), "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-mono), "JetBrains Mono", "IBM Plex Mono", monospace;
-}
-
 :root {
-  --bg-canvas: #F4F3F0;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --bg-canvas: #F8FAFC;
   --bg-surface: #FFFFFF;
-  --bg-surface-alt: #EAE8E3;
-  --bg-dark: #18191B;
-  --border-subtle: #D6D3CD;
-  --border-strong: #9E9A93;
-  --text-primary: #18191B;
-  --text-secondary: #4B4E54;
-  --text-muted: #6E7178;
-  --accent-primary: #D9531E;
-  --accent-hover: #B84214;
-  --accent-subtle: #FCECE5;
+  --bg-elevated: #F1F5F9;
+  --bg-header: #0F172A;
+
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+
+  --border-subtle: #E2E8F0;
+  --border-strong: #CBD5E1;
+
+  --accent-primary: #EA580C;
+  --accent-hover: #C2410C;
+  --accent-subtle: #FFEDD5;
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  letter-spacing: -0.01em;
 }
 
 .tabular-nums {
@@ -36,4 +38,51 @@ select {
   line-height: 44px;
   padding-top: 0;
   padding-bottom: 0;
+}
+
+/* 2026-2027 Kömür-Slate Koyu Mod (Control Room Ergonomics) */
+html[data-theme="dark"] body {
+  background-color: #0F1115;
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-\[\#FFFFFF\] {
+  background-color: #171A21 !important;
+  color: #F1F5F9 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#F4F3F0\],
+html[data-theme="dark"] .bg-\[\#F8FAFC\] {
+  background-color: #0F1115 !important;
+  color: #F1F5F9 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#EAE8E3\],
+html[data-theme="dark"] .bg-\[\#F1F5F9\] {
+  background-color: #222631 !important;
+  color: #F1F5F9 !important;
+}
+
+html[data-theme="dark"] .border-\[\#D6D3CD\],
+html[data-theme="dark"] .border-\[\#9E9A93\],
+html[data-theme="dark"] .divide-\[\#D6D3CD\] > * + * {
+  border-color: #2A2F3A !important;
+}
+
+html[data-theme="dark"] .text-\[\#18191B\],
+html[data-theme="dark"] .text-\[\#0F172A\] {
+  color: #F1F5F9 !important;
+}
+
+html[data-theme="dark"] .text-\[\#4B4E54\],
+html[data-theme="dark"] .text-\[\#6E7178\] {
+  color: #94A3B8 !important;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select {
+  background-color: #111318 !important;
+  color: #F1F5F9 !important;
+  border-color: #2A2F3A !important;
 }

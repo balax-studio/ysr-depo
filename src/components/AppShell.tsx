@@ -56,8 +56,14 @@ export default function AppShell({
   const [error, setError] = useState<string | null>(null);
   const [syncState, setSyncState] = useState<SyncState>(() => getSyncState());
   const [cloudState, setCloudState] = useState<CloudSyncState>(() => getCloudState());
+  const [theme, setTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
+    const saved = window.localStorage.getItem("ysr_theme_v1");
+    if (saved === "dark") {
+      setTheme("dark");
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
     const unsub1 = subscribeSyncState(setSyncState);
     const unsub2 = subscribeCloudState(setCloudState);
     const onKey = (e: KeyboardEvent) => {
@@ -179,6 +185,18 @@ export default function AppShell({
               {syncState.connected
                 ? `Klasör: ${syncState.folderName} (Oto)`
                 : "Yerel Klasör Bağla"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = theme === "dark" ? "light" : "dark";
+                setTheme(next);
+                document.documentElement.setAttribute("data-theme", next);
+                window.localStorage.setItem("ysr_theme_v1", next);
+              }}
+              className="min-h-[44px] px-3 rounded-[4px] bg-[#26282C] hover:bg-[#32353B] text-[#EAE8E3] border border-[#4B4E54] text-xs font-semibold transition-colors"
+            >
+              {theme === "dark" ? "Açık Mod" : "Koyu Mod"}
             </button>
             <button
               type="button"
