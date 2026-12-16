@@ -7,6 +7,10 @@ import {
   deleteMovement,
   transferBetweenSites,
 } from "@/lib/local-store";
+import {
+  downloadMovementTemplateXlsx,
+  parseMovementExcel,
+} from "@/lib/excel-import";
 
 function escapeHtml(str: string): string {
   return str
@@ -329,13 +333,56 @@ export default function MovementsView({
           <h3 className="font-display font-bold text-base text-[#18191B]">
             Yeni Hareket Kaydı
           </h3>
-          <button
-            type="button"
-            onClick={() => setShowQuickMaterial((v) => !v)}
-            className="min-h-[44px] px-3 rounded-[4px] bg-[#EAE8E3] hover:bg-[#D6D3CD] text-[#18191B] border border-[#9E9A93] text-xs font-semibold transition-colors"
-          >
-            {showQuickMaterial ? "Hızlı Malzeme Kapat" : "+ Hızlı Yeni Malzeme"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => downloadMovementTemplateXlsx(materials)}
+              className="min-h-[44px] px-3 rounded-[4px] bg-[#EAE8E3] hover:bg-[#D6D3CD] text-[#18191B] border border-[#9E9A93] text-xs font-semibold transition-colors"
+            >
+              Sevkiyat Şablonu (.xlsx)
+            </button>
+            <label className="min-h-[44px] px-3 rounded-[4px] bg-[#18191B] hover:bg-[#2E3035] text-white text-xs font-semibold inline-flex items-center cursor-pointer transition-colors">
+              Excel&apos;den Doldur
+              <input
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setError(null);
+                  setSuccessMsg(null);
+                  try {
+                    const { matched, unmatched } = await parseMovementExcel(file, materials);
+                    if (matched.length > 0) {
+                      setRows(
+                        matched.map((m, idx) => ({
+                          key: Date.now() + idx,
+                          material_id: String(m.material_id),
+                          quantity: String(m.quantity),
+                        }))
+                      );
+                      setSuccessMsg(`${matched.length} malzeme satırı Excel'den dolduruldu.`);
+                    }
+                    if (unmatched.length > 0) {
+                      setError(`Eşleşmeyen satırlar atlandı: ${unmatched.join(", ")}`);
+                    }
+                  } catch (err) {
+                    setError((err as Error).message || "Excel okunamadı.");
+                  } finally {
+                    e.target.value = "";
+                  }
+                }}
+                className="hidden"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowQuickMaterial((v) => !v)}
+              className="min-h-[44px] px-3 rounded-[4px] bg-[#EAE8E3] hover:bg-[#D6D3CD] text-[#18191B] border border-[#9E9A93] text-xs font-semibold transition-colors"
+            >
+              {showQuickMaterial ? "Hızlı Malzeme Kapat" : "+ Hızlı Yeni Malzeme"}
+            </button>
+          </div>
         </div>
 
         {/* Inline Quick New Material */}
@@ -498,13 +545,18 @@ export default function MovementsView({
               <label className="block text-xs font-semibold text-[#4B4E54] mb-1">
                 Malzemeyi İsteyen Kişi
               </label>
-              <input
-                type="text"
+              <select
                 value={requestedBy}
                 onChange={(e) => setRequestedBy(e.target.value)}
-                placeholder="Örn: Ahmet Usta / Cihat"
                 className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B] focus:outline-none focus:border-[#D9531E]"
-              />
+              >
+                <option value="">Seçilmedi</option>
+                {staffList.map((st) => (
+                  <option key={st.id} value={`${st.name} (${st.role})`}>
+                    {st.name} ({st.role})
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>

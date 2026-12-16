@@ -118,3 +118,68 @@ export function downloadMaterialTemplateXlsx(materials: Material[]): void {
   XLSX.utils.book_append_sheet(wb, ws, "Malzemeler");
   XLSX.writeFile(wb, `ysr-depo-malzeme-sablonu.xlsx`);
 }
+
+export function downloadMovementTemplateXlsx(materials: Material[]): void {
+  const rows = materials.map((m) => ({
+    Kod: m.code || `MLZ-${m.id}`,
+    "Malzeme Adı": m.name,
+    Birim: m.unit,
+    Miktar: "",
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Sevkiyat");
+  XLSX.writeFile(wb, `ysr-depo-sevkiyat-sablonu.xlsx`);
+}
+
+export async function parseMovementExcel(
+  file: File,
+  existingMaterials: Material[]
+): Promise<{
+  matched: { material_id: number; quantity: number }[];
+  unmatched: string[];
+}> {
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array" });
+  const sheetName = wb.SheetNames[0];
+  if (!sheetName) throw new Error("Excel dosyasında sayfa bulunamadı.");
+
+  const sheet = wb.Sheets[sheetName];
+  const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
+  if (rawRows.length === 0) throw new Error("Excel dosyası boş görünüyor.");
+
+  const byCode = new Map<string, Material>();
+  const byName = new Map<string, Material>();
+  for (const m of existingMaterials) {
+    if (m.code) byCode.set(m.code.trim().toUpperCase(), m);
+    byName.set(normalizeTr(m.name), m);
+  }
+
+  const matched: { material_id: number; quantity: number }[] = [];
+  const unmatched: string[] = [];
+
+  for (const row of rawRows) {
+    const code = pickField(row, ["kod", "code", "sku", "malzeme kodu"]).toUpperCase();
+    const name = pickField(row, ["malzeme adi", "malzeme", "ad", "isim", "name", "urun"]);
+    const qty = toNum(pickField(row, ["miktar", "adet", "qty", "stok"]), 0);
+    if (qty <= 0) continue;
+
+    const mat =
+      (code && byCode.get(code)) ||
+      (name && byName.get(normalizeTr(name))) ||
+      null;
+
+    if (mat) {
+      matched.push({ material_id: mat.id, quantity: qty });
+    } else if (name || code) {
+      unmatched.push(name || code);
+    }
+  }
+
+  if (matched.length === 0 && unmatched.length === 0) {
+    throw new Error("Miktarı 0'dan büyük geçerli bir satır bulunamadı.");
+  }
+
+  return { matched, unmatched };
+}
