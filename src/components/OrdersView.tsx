@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { addOrder, updateOrderStatus } from "@/lib/local-store";
+import { addOrder, deleteOrder, updateOrderStatus } from "@/lib/local-store";
 import {
   Material,
   Order,
@@ -317,6 +317,17 @@ export default function OrdersView({
                             Teslim Al &amp; Stoğa İşle
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!window.confirm(`Sipariş #${ord.id} kaydını silmek istediğinize emin misiniz?`)) return;
+                            deleteOrder(ord.id);
+                            await onOrderChanged();
+                          }}
+                          className="min-h-[44px] px-3 rounded-[4px] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] text-xs font-semibold whitespace-nowrap"
+                        >
+                          Sil
+                        </button>
                       </div>
                     </td>
                   </tr>

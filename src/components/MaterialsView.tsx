@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import {
   addMaterial,
   applyMaterialImport,
+  deleteMaterial,
   updateMaterialMinStock,
 } from "@/lib/local-store";
 import {
@@ -395,46 +396,50 @@ export default function MaterialsView({
                     </td>
                     <td className="py-3 px-4">
                       {m.is_critical ? (
-                        <span className="px-2 py-0.5 rounded-[2px] text-xs font-semibold bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5]">
-                          Kritik Stok
+                        <span className="inline-block px-2 py-0.5 rounded-[2px] bg-[#FEE2E2] text-[#B91C1C] text-xs font-semibold">
+                          Kritik
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-[2px] text-xs font-semibold bg-[#CCFBF1] text-[#0F766E] border border-[#5EEAD4]">
+                        <span className="inline-block px-2 py-0.5 rounded-[2px] bg-[#DCFCE7] text-[#15803D] text-xs font-semibold">
                           Yeterli
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      {editingId === m.id ? (
-                        <div className="inline-flex items-center gap-1.5">
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        {editingId === m.id ? (
                           <button
                             type="button"
                             disabled={savingEdit}
                             onClick={() => handleSaveMinStock(m)}
-                            className="min-h-[44px] px-3 rounded-[4px] bg-[#D9531E] hover:bg-[#B84214] text-white text-xs font-semibold"
+                            className="min-h-[38px] px-3 rounded-[4px] bg-[#15803D] text-white text-xs font-semibold"
                           >
-                            {savingEdit ? "..." : "Kaydet"}
+                            Kaydet
                           </button>
+                        ) : (
                           <button
                             type="button"
-                            onClick={() => setEditingId(null)}
-                            className="min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-xs font-semibold text-[#4B4E54]"
+                            onClick={() => {
+                              setEditingId(m.id);
+                              setEditMinStock(String(m.min_stock));
+                            }}
+                            className="min-h-[38px] px-3 rounded-[4px] bg-[#EAE8E3] hover:bg-[#D6D3CD] text-[#18191B] text-xs font-semibold"
                           >
-                            İptal
+                            Eşik Düzenle
                           </button>
-                        </div>
-                      ) : (
+                        )}
                         <button
                           type="button"
-                          onClick={() => {
-                            setEditingId(m.id);
-                            setEditMinStock(String(m.min_stock));
+                          onClick={async () => {
+                            if (!window.confirm(`"${m.name}" malzemesini silmek istediğinize emin misiniz?`)) return;
+                            deleteMaterial(m.id);
+                            await onMaterialCreated();
                           }}
-                          className="min-h-[44px] px-3 rounded-[4px] bg-white hover:bg-[#EAE8E3] border border-[#9E9A93] text-xs font-semibold text-[#18191B]"
+                          className="min-h-[38px] px-3 rounded-[4px] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] text-xs font-semibold"
                         >
-                          Kritik Eşik Düzenle
+                          Sil
                         </button>
-                      )}
+                      </div>
                     </td>
                   </tr>
                 ))

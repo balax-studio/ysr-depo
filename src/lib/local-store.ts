@@ -301,6 +301,66 @@ export function updateMaterialMinStock(id: number, minStock: number): Material {
   return mat;
 }
 
+export function updateMaterial(
+  id: number,
+  input: { code: string; name: string; unit: string; stock: number; min_stock: number }
+): Material {
+  const s = loadStore();
+  const mat = s.materials.find((m) => m.id === id);
+  if (!mat) throw new Error("Malzeme bulunamadı.");
+  mat.code = (input.code.trim() || `MLZ-${id}`).toUpperCase();
+  mat.name = input.name.trim();
+  mat.unit = input.unit.trim() || "Adet";
+  mat.stock = input.stock;
+  mat.min_stock = input.min_stock;
+  mat.is_critical = mat.stock <= mat.min_stock;
+  saveStore(s);
+  return mat;
+}
+
+export function deleteMaterial(id: number): void {
+  const s = loadStore();
+  s.materials = s.materials.filter((m) => m.id !== id);
+  saveStore(s);
+}
+
+export function updateSite(id: number, input: { name: string; location: string }): Site {
+  const s = loadStore();
+  const site = s.sites.find((x) => x.id === id);
+  if (!site) throw new Error("Şantiye bulunamadı.");
+  site.name = input.name.trim();
+  site.location = input.location.trim();
+  saveStore(s);
+  return site;
+}
+
+export function deleteSite(id: number): void {
+  const s = loadStore();
+  s.sites = s.sites.filter((x) => x.id !== id);
+  saveStore(s);
+}
+
+export function deleteOrder(id: number): void {
+  const s = loadStore();
+  s.orders = s.orders.filter((o) => o.id !== id);
+  saveStore(s);
+}
+
+export function deleteStaff(id: number): void {
+  const s = loadStore();
+  s.staff = s.staff.filter((x) => x.id !== id);
+  saveStore(s);
+}
+
+export function resetAllData(): void {
+  const s = loadStore();
+  s.sites = [];
+  s.materials = [];
+  s.movements = [];
+  s.orders = [];
+  saveStore(s);
+}
+
 export function addMovementsBatch(input: {
   type: "in" | "out" | "return";
   site_id: number | null;

@@ -3,8 +3,10 @@
 import React, { useEffect, useState } from "react";
 import {
   addSite,
+  deleteSite,
   downloadMovementsCsv,
   getExportPayload,
+  resetAllData,
   restoreStoreFromJson,
 } from "@/lib/local-store";
 import {
@@ -223,9 +225,22 @@ export default function SitesReportsView({
                   <div className="font-medium text-sm text-[#18191B]">{s.name}</div>
                   <div className="text-xs text-[#6E7178]">{s.location}</div>
                 </div>
-                <span className="font-mono text-xs text-[#6E7178] tabular-nums">
-                  ID #{s.id}
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="font-mono text-xs text-[#6E7178] tabular-nums">
+                    ID #{s.id}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!window.confirm(`"${s.name}" şantiyesini silmek istediğinize emin misiniz?`)) return;
+                      deleteSite(s.id);
+                      await onSiteCreated();
+                    }}
+                    className="min-h-[38px] px-3 rounded-[4px] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] text-xs font-semibold"
+                  >
+                    Sil
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -299,6 +314,17 @@ export default function SitesReportsView({
               className="hidden"
             />
           </label>
+          <button
+            type="button"
+            onClick={async () => {
+              if (!window.confirm("Tüm demo/mevcut malzemeler, şantiyeler, hareketler ve siparişler silinecek. Sıfırdan temiz başlamak istediğinize emin misiniz?")) return;
+              resetAllData();
+              await onSiteCreated();
+            }}
+            className="min-h-[44px] px-4 rounded-[4px] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] text-sm font-semibold transition-colors"
+          >
+            Tüm Verileri Sıfırla (Temiz Başla)
+          </button>
         </div>
       </section>
     </div>
