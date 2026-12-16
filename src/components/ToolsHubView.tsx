@@ -303,8 +303,41 @@ export default function ToolsHubView({
                           <option value="Bakımda">Bakımda</option>
                         </select>
                       </td>
-                      <td className="py-3 px-4 text-[#4B4E54]">{t.site_name || "Merkez Depo"}</td>
-                      <td className="py-3 px-4 text-[#4B4E54]">{t.staff_name || "-"}</td>
+                      <td className="py-3 px-4 text-[#4B4E54]">
+                        <select
+                          value={t.site_id ? String(t.site_id) : ""}
+                          onChange={async (e) => {
+                            const nextSite = e.target.value ? Number(e.target.value) : null;
+                            updateToolStatus(t.id, t.status, nextSite, t.staff_name);
+                            await onChanged();
+                          }}
+                          className="min-h-[38px] px-2 rounded-[4px] bg-white border border-[#9E9A93] text-xs"
+                        >
+                          <option value="">Merkez Depo</option>
+                          {sites.filter((s) => !s.archived).map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-3 px-4 text-[#4B4E54]">
+                        <select
+                          value={t.staff_name || ""}
+                          onChange={async (e) => {
+                            updateToolStatus(t.id, t.status, t.site_id, e.target.value);
+                            await onChanged();
+                          }}
+                          className="min-h-[38px] px-2 rounded-[4px] bg-white border border-[#9E9A93] text-xs"
+                        >
+                          <option value="">Seçilmedi</option>
+                          {staffList.map((st) => (
+                            <option key={st.id} value={st.name}>
+                              {st.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <button

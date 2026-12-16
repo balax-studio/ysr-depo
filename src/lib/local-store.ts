@@ -26,6 +26,7 @@ const USERS: Record<string, { password: string; displayName: string }> = {
 
 const STORE_KEY = "ysr_depo_store_v1";
 const SESSION_KEY = "ysr_depo_session_v1";
+const DIRTY_KEY = "ysr_depo_dirty_v1";
 
 interface StoreData {
   sites: Site[];
@@ -94,12 +95,21 @@ function saveStore(data: StoreData): void {
   if (typeof window === "undefined") return;
   const json = JSON.stringify(data, null, 2);
   window.localStorage.setItem(STORE_KEY, json);
+  window.localStorage.setItem(DIRTY_KEY, "1");
   void syncToLocalFolder(json, buildMovementsCsv(data.movements));
-  void pushCloudState(data);
+  void pushCloudState(data).then((ok) => {
+    if (ok) window.localStorage.removeItem(DIRTY_KEY);
+  });
 }
 
 export async function syncFromCloud(): Promise<boolean> {
   if (typeof window === "undefined") return false;
+  if (window.localStorage.getItem(DIRTY_KEY) === "1") {
+    const local = loadStore();
+    const ok = await pushCloudState(local);
+    if (ok) window.localStorage.removeItem(DIRTY_KEY);
+    return false;
+  }
   const remote = await pullCloudState<StoreData>();
   if (remote && Array.isArray(remote.materials) && Array.isArray(remote.sites)) {
     const migrated = migrateLegacyStaffNames(remote);
@@ -347,7 +357,7 @@ export function applyMaterialImport(
       if (mat) {
         mat.stock = r.stock;
         mat.min_stock = r.min_stock;
-        mat.is_critical = mat.stock <= mat.min_stock;
+        mat.is_critical = mat.min_stock > 0 && mat.stock <= mat.min_stock;
         if (r.code) mat.code = r.code.toUpperCase();
         if (r.brand) mat.brand = r.brand.trim();
         updated++;
@@ -363,7 +373,7 @@ export function applyMaterialImport(
       unit: r.unit.trim() || "Adet",
       stock: r.stock,
       min_stock: r.min_stock,
-      is_critical: r.stock <= r.min_stock,
+      is_critical: r.min_stock > 0 && r.stock <= r.min_stock,
       created_at: nowIso(),
     });
     created++;
@@ -395,7 +405,7 @@ export function updateMaterial(
   mat.unit = input.unit.trim() || "Adet";
   mat.stock = input.stock;
   mat.min_stock = input.min_stock;
-  mat.is_critical = mat.stock <= mat.min_stock;
+  mat.is_critical = mat.min_stock > 0 && mat.stock <= mat.min_stock;
   saveStore(s);
   return mat;
 }
@@ -736,9 +746,12 @@ export function updateOrderStatus(id: number, status: OrderStatus, createMovemen
   order.status = status;
 
   if (status === "Teslim Alındı" && createMovement) {
+    const remaining = Math.max(0, Number((order.quantity - (order.delivered_quantity || 0)).toFixed(4)));
+    order.delivered_quantity = order.quantity;
     const mat = s.materials.find((m) => m.id === order.material_id);
-    if (mat) {
-      mat.stock = Number((mat.stock + order.quantity).toFixed(4));
+    if (mat && remaining > 0) {
+      mat.stock = Number((mat.stock + remaining).toFixed(4));
+      mat.is_critical = mat.min_stock > 0 && mat.stock <= mat.min_stock;
       s.movements.unshift({
         id: s.nextId++,
         type: "in",
@@ -749,7 +762,8 @@ export function updateOrderStatus(id: number, status: OrderStatus, createMovemen
         site_name: order.site_name,
         staff_id: order.ordered_by_staff_id,
         staff_name: order.ordered_by_name,
-        quantity: order.quantity,
+        requested_by: order.requested_by || "",
+        quantity: remaining,
         note: `Sipariş #${order.id} teslim alındı`,
         created_at: nowIso(),
       });

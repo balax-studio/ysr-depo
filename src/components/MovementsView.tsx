@@ -178,7 +178,7 @@ export default function MovementsView({
       ...prev,
       {
         key: Date.now() + Math.random(),
-        material_id: materials.length > 0 ? String(materials[0].id) : "",
+        material_id: "",
         quantity: "",
       },
     ]);
@@ -238,6 +238,11 @@ export default function MovementsView({
       material_id: Number(r.material_id),
       quantity: Number(r.quantity),
     }));
+
+    if ((type === "out" || type === "return") && !siteId) {
+      setError("Şantiyeye çıkış veya iade için şantiye seçmelisiniz.");
+      return;
+    }
 
     if (items.some((it) => !it.material_id || Number.isNaN(it.quantity) || it.quantity <= 0)) {
       setError("Lütfen tüm satırlarda geçerli malzeme ve pozitif miktar girin.");
@@ -496,7 +501,7 @@ export default function MovementsView({
                 onChange={(e) => setFromSiteId(e.target.value)}
                 className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B]"
               >
-                {sites.map((s) => (
+                {sites.filter((s) => !s.archived).map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
@@ -515,7 +520,7 @@ export default function MovementsView({
                 className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B] focus:outline-none focus:border-[#D9531E]"
               >
                 <option value="">Ana Depo</option>
-                {sites.map((s) => (
+                {sites.filter((s) => !s.archived).map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>

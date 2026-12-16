@@ -13,6 +13,7 @@ import {
   getAllData,
   syncFromCloud,
 } from "@/lib/local-store";
+import { restoreSavedFolder } from "@/lib/folder-sync";
 import {
   Material,
   Movement,
@@ -78,17 +79,21 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
 
   useEffect(() => {
     void fetchAll();
-    void syncFromCloud().then((updated) => {
-      if (updated) void fetchAll();
-    });
+    void restoreSavedFolder();
+    const runSync = () => {
+      void syncFromCloud().then((updated) => {
+        if (updated) void fetchAll();
+      });
+    };
+    runSync();
+    window.addEventListener("online", runSync);
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
-        void syncFromCloud().then((updated) => {
-          if (updated) void fetchAll();
-        });
-      }
+      if (document.visibilityState === "visible") runSync();
     }, 15000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.removeEventListener("online", runSync);
+      window.clearInterval(timer);
+    };
   }, [fetchAll]);
 
   function handleSelectStaff(id: number) {

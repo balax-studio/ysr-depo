@@ -12,6 +12,48 @@ type SyncListener = (state: SyncState) => void;
 const listeners = new Set<SyncListener>();
 
 let directoryHandle: FileSystemDirectoryHandle | null = null;
+
+function openFsDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = window.indexedDB.open("ysr_depo_fs_db", 1);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore("handles");
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveHandleToIdb(handle: FileSystemDirectoryHandle): Promise<void> {
+  try {
+    const db = await openFsDb();
+    const tx = db.transaction("handles", "readwrite");
+    tx.objectStore("handles").put(handle, "main_folder");
+  } catch {
+    // ignore IDB errors
+  }
+}
+
+export async function restoreSavedFolder(): Promise<void> {
+  if (typeof window === "undefined" || !("indexedDB" in window)) return;
+  try {
+    const db = await openFsDb();
+    const tx = db.transaction("handles", "readonly");
+    const req = tx.objectStore("handles").get("main_folder");
+    req.onsuccess = async () => {
+      const handle = req.result as FileSystemDirectoryHandle | undefined;
+      if (!handle) return;
+      const perm = await (handle as unknown as { queryPermission?: (opts: { mode: string }) => Promise<string> }).queryPermission?.({ mode: "readwrite" });
+      if (perm === "granted") {
+        directoryHandle = handle;
+        state = { ...state, connected: true, folderName: handle.name, status: "ok", error: null };
+        notify();
+      }
+    };
+  } catch {
+    // ignore
+  }
+}
 let state: SyncState = {
   supported: typeof window !== "undefined" && "showDirectoryPicker" in window,
   connected: false,
@@ -61,6 +103,7 @@ export async function connectLocalFolder(
     ).showDirectoryPicker;
     const handle = await picker({ mode: "readwrite" });
     directoryHandle = handle;
+    void saveHandleToIdb(handle);
     state = {
       ...state,
       supported: true,

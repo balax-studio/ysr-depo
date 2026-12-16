@@ -150,7 +150,7 @@ export default function OrdersView({
                 className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B] focus:outline-none focus:border-[#D9531E]"
               >
                 <option value="">Merkez Depo</option>
-                {sites.map((s) => (
+                {sites.filter((s) => !s.archived).map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
@@ -291,9 +291,10 @@ export default function OrdersView({
                         <select
                           value={ord.status}
                           disabled={updatingId === ord.id}
-                          onChange={(e) =>
-                            handleStatusChange(ord.id, e.target.value as OrderStatus)
-                          }
+                          onChange={(e) => {
+                            const next = e.target.value as OrderStatus;
+                            handleStatusChange(ord.id, next, next === "Teslim Alındı");
+                          }}
                           aria-label={`Sipariş #${ord.id} durumu`}
                           className="min-h-[44px] px-2.5 rounded-[4px] bg-white border border-[#9E9A93] text-xs font-semibold text-[#18191B] focus:outline-none focus:border-[#D9531E]"
                         >

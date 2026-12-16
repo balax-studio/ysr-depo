@@ -75,7 +75,7 @@ export async function pullCloudState<T>(): Promise<T | null> {
   }
 }
 
-export async function pushCloudState<T>(data: T): Promise<void> {
+export async function pushCloudState<T>(data: T): Promise<boolean> {
   cloudState = { ...cloudState, status: "syncing", error: null };
   notify();
   try {
@@ -101,6 +101,7 @@ export async function pushCloudState<T>(data: T): Promise<void> {
       error: null,
     };
     notify();
+    return true;
   } catch (err) {
     cloudState = {
       ...cloudState,
@@ -108,5 +109,6 @@ export async function pushCloudState<T>(data: T): Promise<void> {
       error: (err as Error).message || "Buluta yazılamadı",
     };
     notify();
+    return false;
   }
 }
