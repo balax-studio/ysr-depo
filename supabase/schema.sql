@@ -1,0 +1,45 @@
+CREATE TABLE IF NOT EXISTS sites (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  location TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS staff (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  phone TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS materials (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  unit TEXT NOT NULL,
+  stock DOUBLE PRECISION NOT NULL DEFAULT 0,
+  min_stock DOUBLE PRECISION NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS movements (
+  id SERIAL PRIMARY KEY,
+  type TEXT NOT NULL CHECK (type IN ('in', 'out', 'return')),
+  site_id INTEGER REFERENCES sites(id) ON DELETE SET NULL,
+  material_id INTEGER NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
+  quantity DOUBLE PRECISION NOT NULL CHECK (quantity > 0),
+  staff_id INTEGER REFERENCES staff(id) ON DELETE SET NULL,
+  note TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id SERIAL PRIMARY KEY,
+  material_id INTEGER NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
+  site_id INTEGER REFERENCES sites(id) ON DELETE SET NULL,
+  ordered_by_staff_id INTEGER REFERENCES staff(id) ON DELETE SET NULL,
+  quantity DOUBLE PRECISION NOT NULL CHECK (quantity > 0),
+  status TEXT NOT NULL CHECK (status IN ('Sipariş Verildi', 'Yolda', 'Teslim Alındı', 'İptal')) DEFAULT 'Sipariş Verildi',
+  note TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
