@@ -1,7 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import { addMaterial, updateMaterialMinStock } from "@/lib/local-store";
+import {
+  addMaterial,
+  applyMaterialImport,
+  updateMaterialMinStock,
+} from "@/lib/local-store";
+import {
+  downloadMaterialTemplateXlsx,
+  parseMaterialExcel,
+  type ImportPreviewRow,
+} from "@/lib/excel-import";
 import { Material } from "./types";
 
 interface MaterialsViewProps {
@@ -23,6 +32,33 @@ export default function MaterialsView({
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editMinStock, setEditMinStock] = useState<string>("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const [importRows, setImportRows] = useState<ImportPreviewRow[] | null>(null);
+  const [importMsg, setImportMsg] = useState<string | null>(null);
+
+  async function handleExcelSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setImportMsg(null);
+    try {
+      const parsed = await parseMaterialExcel(file, materials);
+      setImportRows(parsed);
+    } catch (err) {
+      setError((err as Error).message || "Excel dosyası okunamadı.");
+    } finally {
+      e.target.value = "";
+    }
+  }
+
+  async function handleConfirmImport() {
+    if (!importRows) return;
+    const res = applyMaterialImport(importRows);
+    setImportRows(null);
+    setImportMsg(
+      `İçe aktarma tamamlandı: ${res.updated} malzeme güncellendi, ${res.created} yeni malzeme eklendi.`
+    );
+    await onMaterialCreated();
+  }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -164,6 +200,129 @@ export default function MaterialsView({
             {error}
           </div>
         )}
+        {importMsg && (
+          <div className="mt-3 p-3 rounded-[4px] bg-[#DCFCE7] border border-[#86EFAC] text-sm text-[#15803D]">
+            {importMsg}
+          </div>
+        )}
+      </section>
+
+      {/* Excel / CSV Akıllı İçe Aktarma */}
+      <section className="bg-white border border-[#D6D3CD] rounded-[6px] p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="font-display font-bold text-base text-[#18191B]">
+              Excel / CSV ile Toplu Malzeme İçe Aktar
+            </h3>
+            <p className="text-xs text-[#6E7178] mt-0.5">
+              İsim karışıklığını önlemek için önce şablonu indirin; sistem Kod ve normalize edilmiş isimle otomatik eşleştirip önizleme sunar.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => downloadMaterialTemplateXlsx(materials)}
+              className="min-h-[44px] px-4 rounded-[4px] bg-[#EAE8E3] hover:bg-[#D6D3CD] text-[#18191B] border border-[#D6D3CD] text-sm font-semibold transition-colors"
+            >
+              Şablon Excel İndir (.xlsx)
+            </button>
+            <label className="min-h-[44px] px-4 rounded-[4px] bg-[#18191B] hover:bg-[#2E3035] text-white text-sm font-semibold inline-flex items-center cursor-pointer transition-colors">
+              Excel / CSV Seç
+              <input
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                onChange={handleExcelSelect}
+                className="hidden"
+              />
+            </label>
+          </div>
+        </div>
+
+        {importRows && (
+          <div className="mt-4 border-t border-[#D6D3CD] pt-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div className="text-sm font-semibold text-[#18191B]">
+                Önizleme ({importRows.length} satır) — Eşleştirmeleri kontrol edip onaylayın:
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setImportRows(null)}
+                  className="min-h-[38px] px-3 rounded-[4px] bg-[#EAE8E3] text-[#18191B] text-xs font-semibold"
+                >
+                  İptal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmImport}
+                  className="min-h-[38px] px-4 rounded-[4px] bg-[#D9531E] hover:bg-[#B84315] text-white text-xs font-semibold"
+                >
+                  Onayla ve İçe Aktar
+                </button>
+              </div>
+            </div>
+            <div className="overflow-x-auto border border-[#D6D3CD] rounded-[4px]">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-[#F4F3F0] border-b border-[#D6D3CD] text-[#4B4E54] uppercase">
+                    <th className="py-2 px-3">Kod</th>
+                    <th className="py-2 px-3">Excel Adı</th>
+                    <th className="py-2 px-3">Stok / Eşik</th>
+                    <th className="py-2 px-3">Durum</th>
+                    <th className="py-2 px-3">Hedef Malzeme</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#D6D3CD]">
+                  {importRows.map((row, idx) => (
+                    <tr key={row.rowIndex}>
+                      <td className="py-2 px-3 font-mono">{row.code || "-"}</td>
+                      <td className="py-2 px-3 font-medium">{row.name} ({row.unit})</td>
+                      <td className="py-2 px-3 font-mono">{row.stock} / {row.min_stock}</td>
+                      <td className="py-2 px-3">
+                        <span
+                          className={`px-2 py-0.5 rounded-[2px] font-semibold ${
+                            row.matchType === "code"
+                              ? "bg-[#DCFCE7] text-[#15803D]"
+                              : row.matchType === "name"
+                              ? "bg-[#FEF3C7] text-[#B45309]"
+                              : "bg-[#E0F2FE] text-[#0369A1]"
+                          }`}
+                        >
+                          {row.matchType === "code"
+                            ? "Kod Eşleşti"
+                            : row.matchType === "name"
+                            ? "İsim Eşleşti"
+                            : "Yeni Malzeme"}
+                        </span>
+                      </td>
+                      <td className="py-2 px-3">
+                        <select
+                          value={row.targetMaterialId ?? "new"}
+                          onChange={(e) => {
+                            const val = e.target.value === "new" ? null : Number(e.target.value);
+                            setImportRows((prev) =>
+                              prev
+                                ? prev.map((r, i) => (i === idx ? { ...r, targetMaterialId: val } : r))
+                                : null
+                            );
+                          }}
+                          className="min-h-[34px] px-2 bg-white border border-[#9E9A93] rounded-[4px] text-xs"
+                        >
+                          <option value="new">+ Yeni Malzeme Olarak Ekle</option>
+                          {materials.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              [{m.code || `MLZ-${m.id}`}] {m.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Malzeme Listesi */}
@@ -206,7 +365,12 @@ export default function MaterialsView({
                     key={m.id}
                     className={m.is_critical ? "bg-[#FEE2E2]/30" : "hover:bg-[#F4F3F0]/60"}
                   >
-                    <td className="py-3 px-4 font-medium text-[#18191B]">{m.name}</td>
+                    <td className="py-3 px-4 font-medium text-[#18191B]">
+                      <span className="inline-block mr-2 px-1.5 py-0.5 rounded-[2px] bg-[#EAE8E3] text-[#4B4E54] font-mono text-xs">
+                        {m.code || `MLZ-${m.id}`}
+                      </span>
+                      {m.name}
+                    </td>
                     <td className="py-3 px-4 text-[#4B4E54]">{m.unit}</td>
                     <td
                       className={`py-3 px-4 text-right font-mono font-bold tabular-nums ${

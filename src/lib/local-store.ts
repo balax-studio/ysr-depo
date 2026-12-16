@@ -43,12 +43,12 @@ function seedData(): StoreData {
     { id: 4, name: "Nurullah Şahin", role: "Saha Mühendisi", phone: "0535 400 50 60", created_at: now },
   ];
   const materials: Material[] = [
-    { id: 1, name: "CEM I 42.5 Çimento (50 kg)", unit: "Torba", stock: 240, min_stock: 100, is_critical: false, created_at: now },
-    { id: 2, name: "12mm Nervürlü İnşaat Demiri", unit: "Ton", stock: 14.5, min_stock: 5, is_critical: false, created_at: now },
-    { id: 3, name: "20x20x40 Bims Blok", unit: "Adet", stock: 850, min_stock: 1000, is_critical: true, created_at: now },
-    { id: 4, name: "3x2.5 NYM Elektrik Kablosu", unit: "Metre", stock: 1200, min_stock: 400, is_critical: false, created_at: now },
-    { id: 5, name: "PPRC Ø25 Temiz Su Borusu", unit: "Metre", stock: 320, min_stock: 150, is_critical: false, created_at: now },
-    { id: 6, name: "C25 Hazır Beton Katkısı", unit: "Litre", stock: 45, min_stock: 60, is_critical: true, created_at: now },
+    { id: 1, code: "CM-01", name: "CEM I 42.5 Çimento (50 kg)", unit: "Torba", stock: 240, min_stock: 100, is_critical: false, created_at: now },
+    { id: 2, code: "DM-12", name: "12mm Nervürlü İnşaat Demiri", unit: "Ton", stock: 14.5, min_stock: 5, is_critical: false, created_at: now },
+    { id: 3, code: "BM-20", name: "20x20x40 Bims Blok", unit: "Adet", stock: 850, min_stock: 1000, is_critical: true, created_at: now },
+    { id: 4, code: "KB-325", name: "3x2.5 NYM Elektrik Kablosu", unit: "Metre", stock: 1200, min_stock: 400, is_critical: false, created_at: now },
+    { id: 5, code: "SU-25", name: "PPRC Ø25 Temiz Su Borusu", unit: "Metre", stock: 320, min_stock: 150, is_critical: false, created_at: now },
+    { id: 6, code: "BT-25", name: "C25 Hazır Beton Katkısı", unit: "Litre", stock: 45, min_stock: 60, is_critical: true, created_at: now },
   ];
   const movements: Movement[] = [
     {
@@ -236,10 +236,12 @@ export function addSite(name: string, location?: string): Site {
   return item;
 }
 
-export function addMaterial(name: string, unit: string, stock: number, minStock: number): Material {
+export function addMaterial(name: string, unit: string, stock: number, minStock: number, code?: string): Material {
   const s = loadStore();
+  const id = s.nextId++;
   const item: Material = {
-    id: s.nextId++,
+    id,
+    code: (code?.trim() || `MLZ-${id}`).toUpperCase(),
     name: name.trim(),
     unit: unit.trim(),
     stock,
@@ -250,6 +252,43 @@ export function addMaterial(name: string, unit: string, stock: number, minStock:
   s.materials.push(item);
   saveStore(s);
   return item;
+}
+
+export function applyMaterialImport(
+  rows: { code: string; name: string; unit: string; stock: number; min_stock: number; targetMaterialId: number | null }[]
+): { updated: number; created: number } {
+  const s = loadStore();
+  let updated = 0;
+  let created = 0;
+
+  for (const r of rows) {
+    if (r.targetMaterialId !== null) {
+      const mat = s.materials.find((m) => m.id === r.targetMaterialId);
+      if (mat) {
+        mat.stock = r.stock;
+        mat.min_stock = r.min_stock;
+        mat.is_critical = mat.stock <= mat.min_stock;
+        if (r.code) mat.code = r.code.toUpperCase();
+        updated++;
+        continue;
+      }
+    }
+    const id = s.nextId++;
+    s.materials.push({
+      id,
+      code: (r.code?.trim() || `MLZ-${id}`).toUpperCase(),
+      name: r.name.trim(),
+      unit: r.unit.trim() || "Adet",
+      stock: r.stock,
+      min_stock: r.min_stock,
+      is_critical: r.stock <= r.min_stock,
+      created_at: nowIso(),
+    });
+    created++;
+  }
+
+  saveStore(s);
+  return { updated, created };
 }
 
 export function updateMaterialMinStock(id: number, minStock: number): Material {
