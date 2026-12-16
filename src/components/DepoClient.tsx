@@ -10,6 +10,7 @@ import SitesReportsView from "@/components/SitesReportsView";
 import {
   addStaff,
   getAllData,
+  syncFromCloud,
 } from "@/lib/local-store";
 import {
   Material,
@@ -65,7 +66,18 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
   }, []);
 
   useEffect(() => {
-    fetchAll();
+    void fetchAll();
+    void syncFromCloud().then((updated) => {
+      if (updated) void fetchAll();
+    });
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void syncFromCloud().then((updated) => {
+          if (updated) void fetchAll();
+        });
+      }
+    }, 15000);
+    return () => window.clearInterval(timer);
   }, [fetchAll]);
 
   function handleSelectStaff(id: number) {

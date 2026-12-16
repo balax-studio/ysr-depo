@@ -1,5 +1,6 @@
 import type { Material, Movement, Order, OrderStatus, Site, Staff } from "@/components/types";
 import { syncToLocalFolder } from "@/lib/folder-sync";
+import { pullCloudState, pushCloudState } from "@/lib/cloud-sync";
 
 export interface AuthUser {
   username: string;
@@ -147,6 +148,22 @@ function saveStore(data: StoreData): void {
   const json = JSON.stringify(data, null, 2);
   window.localStorage.setItem(STORE_KEY, json);
   void syncToLocalFolder(json, buildMovementsCsv(data.movements));
+  void pushCloudState(data);
+}
+
+export async function syncFromCloud(): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  const remote = await pullCloudState<StoreData>();
+  if (remote && Array.isArray(remote.materials) && Array.isArray(remote.sites)) {
+    const json = JSON.stringify(remote, null, 2);
+    window.localStorage.setItem(STORE_KEY, json);
+    void syncToLocalFolder(json, buildMovementsCsv(remote.movements || []));
+    return true;
+  }
+  // Bulut boşsa mevcut yerel veriyi ilk kez buluta gönder
+  const local = loadStore();
+  await pushCloudState(local);
+  return false;
 }
 
 export function getExportPayload(): { json: string; csv: string } {

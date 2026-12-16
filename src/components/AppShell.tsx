@@ -8,6 +8,12 @@ import {
   subscribeSyncState,
   type SyncState,
 } from "@/lib/folder-sync";
+import {
+  getCloudState,
+  subscribeCloudState,
+  type CloudSyncState,
+} from "@/lib/cloud-sync";
+import { syncFromCloud } from "@/lib/local-store";
 import { NavTab, Staff } from "./types";
 
 interface AppShellProps {
@@ -48,9 +54,15 @@ export default function AppShell({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [syncState, setSyncState] = useState<SyncState>(() => getSyncState());
+  const [cloudState, setCloudState] = useState<CloudSyncState>(() => getCloudState());
 
   useEffect(() => {
-    return subscribeSyncState(setSyncState);
+    const unsub1 = subscribeSyncState(setSyncState);
+    const unsub2 = subscribeCloudState(setCloudState);
+    return () => {
+      unsub1();
+      unsub2();
+    };
   }, []);
 
   const activeStaff = staffList.find((s) => s.id === activeStaffId) ?? null;
@@ -127,6 +139,30 @@ export default function AppShell({
                 </option>
               ))}
             </select>
+            <button
+              type="button"
+              onClick={() => void syncFromCloud()}
+              title={
+                cloudState.error
+                  ? cloudState.error
+                  : `Son bulut senkron: ${cloudState.lastSyncAt || "-"} (Yenilemek için tıkla)`
+              }
+              className={`min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold transition-colors ${
+                cloudState.status === "online"
+                  ? "bg-[#0F766E] border-[#14B8A6] text-white"
+                  : cloudState.status === "error"
+                  ? "bg-[#B91C1C] border-[#EF4444] text-white"
+                  : "bg-[#26282C] border-[#4B4E54] text-[#EAE8E3]"
+              }`}
+            >
+              {cloudState.status === "online"
+                ? "Bulut: Online"
+                : cloudState.status === "syncing"
+                ? "Bulut: ..."
+                : cloudState.status === "error"
+                ? "Bulut: Hata"
+                : "Bulut"}
+            </button>
             <button
               type="button"
               onClick={() => void connectLocalFolder(getExportPayload())}
