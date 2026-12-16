@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import MaterialCombobox from "./MaterialCombobox";
 import {
   addMaterial,
   addMovementsBatch,
@@ -271,7 +272,6 @@ export default function MovementsView({
           quantity: "",
         },
       ]);
-      setRequestedBy("");
       setNote("");
       setSuccessMsg(`${items.length} kalem ${type === "transfer" ? "transfer" : "hareket"} başarıyla kaydedildi.`);
       await onMovementCreated();
@@ -593,22 +593,15 @@ export default function MovementsView({
                 key={row.key}
                 className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-[#F4F3F0] p-2 rounded-[4px] border border-[#D6D3CD]"
               >
-                <div className="sm:col-span-7">
-                  <select
+                <div className="sm:col-span-6">
+                  <MaterialCombobox
+                    materials={materials}
                     value={row.material_id}
-                    onChange={(e) => updateRow(row.key, "material_id", e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B] focus:outline-none focus:border-[#D9531E]"
-                    required
-                  >
-                    <option value="">Malzeme Seçin</option>
-                    {materials.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name} (Stok: {m.stock} {m.unit})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => updateRow(row.key, "material_id", val)}
+                    prioritizeInStock={type === "out"}
+                  />
                 </div>
-                <div className="sm:col-span-3">
+                <div className="sm:col-span-5 flex flex-wrap items-center gap-1.5">
                   <input
                     type="number"
                     step="any"
@@ -616,11 +609,24 @@ export default function MovementsView({
                     value={row.quantity}
                     onChange={(e) => updateRow(row.key, "quantity", e.target.value)}
                     placeholder="Miktar"
-                    className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm font-mono tabular-nums text-[#18191B] focus:outline-none focus:border-[#D9531E]"
+                    className="w-24 min-h-[44px] px-2.5 rounded-[4px] bg-white border border-[#9E9A93] text-sm font-mono tabular-nums text-[#18191B] focus:outline-none focus:border-[#D9531E]"
                     required
                   />
+                  {[1, 5, 10, 50].map((inc) => (
+                    <button
+                      key={inc}
+                      type="button"
+                      onClick={() => {
+                        const cur = Number(row.quantity || 0);
+                        updateRow(row.key, "quantity", String((Number.isFinite(cur) ? cur : 0) + inc));
+                      }}
+                      className="min-h-[38px] px-2 rounded-[4px] bg-white hover:bg-[#EAE8E3] border border-[#9E9A93] text-xs font-mono font-semibold text-[#18191B]"
+                    >
+                      +{inc}
+                    </button>
+                  ))}
                 </div>
-                <div className="sm:col-span-2 flex justify-end">
+                <div className="sm:col-span-1 flex justify-end">
                   <button
                     type="button"
                     onClick={() => removeRow(row.key)}

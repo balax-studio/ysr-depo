@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import MaterialCombobox from "./MaterialCombobox";
 import { addOrder, deleteOrder, updateOrderStatus } from "@/lib/local-store";
 import {
   Material,
@@ -132,19 +133,11 @@ export default function OrdersView({
               <label className="block text-xs font-semibold text-[#4B4E54] mb-1">
                 Malzeme *
               </label>
-              <select
+              <MaterialCombobox
+                materials={materials}
                 value={materialId}
-                onChange={(e) => setMaterialId(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B] focus:outline-none focus:border-[#D9531E]"
-                required
-              >
-                <option value="">Malzeme Seçin</option>
-                {materials.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name} ({m.unit})
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setMaterialId(val)}
+              />
             </div>
 
             <div>
