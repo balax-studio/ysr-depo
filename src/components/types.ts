@@ -1,4 +1,27 @@
-export type NavTab = "dashboard" | "movements" | "orders" | "materials" | "sites";
+export type NavTab = "dashboard" | "movements" | "orders" | "materials" | "sites" | "tools";
+
+export type ToolStatus = "Depoda" | "Şantiyede" | "Bakımda";
+
+export interface ToolAsset {
+  id: number;
+  name: string;
+  serial_no: string;
+  status: ToolStatus;
+  site_id: number | null;
+  site_name: string | null;
+  staff_name: string;
+  note: string;
+  updated_at: string;
+}
+
+export interface Supplier {
+  id: number;
+  name: string;
+  contact_name: string;
+  phone: string;
+  category: string;
+  note: string;
+}
 
 export interface Staff {
   id: number;

@@ -34,6 +34,7 @@ const TABS: { id: NavTab; label: string }[] = [
   { id: "orders", label: "Siparişler" },
   { id: "materials", label: "Malzemeler & Stok" },
   { id: "sites", label: "Şantiyeler & Raporlar" },
+  { id: "tools", label: "Ek Araçlar" },
 ];
 
 export default function AppShell({
@@ -60,7 +61,7 @@ export default function AppShell({
     const unsub1 = subscribeSyncState(setSyncState);
     const unsub2 = subscribeCloudState(setCloudState);
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey && e.key >= "1" && e.key <= "5") {
+      if (e.altKey && e.key >= "1" && e.key <= "6") {
         const idx = Number(e.key) - 1;
         if (TABS[idx]) {
           e.preventDefault();
@@ -307,7 +308,7 @@ export default function AppShell({
       </main>
 
       {/* Mobile Bottom Nav */}
-      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-[#18191B] border-t border-[#2E3035] grid grid-cols-5">
+      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-[#18191B] border-t border-[#2E3035] grid grid-cols-6">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           const shortLabel =
@@ -319,7 +320,9 @@ export default function AppShell({
               ? "Sipariş"
               : tab.id === "materials"
               ? "Stok"
-              : "Şantiye";
+              : tab.id === "sites"
+              ? "Şantiye"
+              : "Araçlar";
           return (
             <button
               key={tab.id}

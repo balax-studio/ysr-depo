@@ -1,4 +1,14 @@
-import type { Material, Movement, Order, OrderStatus, Site, Staff } from "@/components/types";
+import type {
+  Material,
+  Movement,
+  Order,
+  OrderStatus,
+  Site,
+  Staff,
+  Supplier,
+  ToolAsset,
+  ToolStatus,
+} from "@/components/types";
 import { syncToLocalFolder } from "@/lib/folder-sync";
 import { pullCloudState, pushCloudState } from "@/lib/cloud-sync";
 
@@ -23,6 +33,8 @@ interface StoreData {
   materials: Material[];
   movements: Movement[];
   orders: Order[];
+  tools?: ToolAsset[];
+  suppliers?: Supplier[];
   nextId: number;
 }
 
@@ -165,7 +177,108 @@ export function getAllData() {
     })),
     movements: s.movements,
     orders: s.orders,
+    tools: s.tools || [],
+    suppliers: s.suppliers || [],
   };
+}
+
+export function addTool(input: {
+  name: string;
+  serial_no: string;
+  status: ToolStatus;
+  site_id: number | null;
+  staff_name: string;
+  note: string;
+}): ToolAsset {
+  const s = loadStore();
+  if (!s.tools) s.tools = [];
+  const site = input.site_id ? s.sites.find((x) => x.id === input.site_id) : null;
+  const item: ToolAsset = {
+    id: s.nextId++,
+    name: input.name.trim(),
+    serial_no: input.serial_no.trim(),
+    status: input.status,
+    site_id: site ? site.id : null,
+    site_name: site ? site.name : null,
+    staff_name: input.staff_name.trim(),
+    note: input.note.trim(),
+    updated_at: nowIso(),
+  };
+  s.tools.unshift(item);
+  saveStore(s);
+  return item;
+}
+
+export function updateToolStatus(
+  id: number,
+  status: ToolStatus,
+  siteId: number | null,
+  staffName: string
+): void {
+  const s = loadStore();
+  if (!s.tools) return;
+  const tool = s.tools.find((t) => t.id === id);
+  if (!tool) return;
+  const site = siteId ? s.sites.find((x) => x.id === siteId) : null;
+  tool.status = status;
+  tool.site_id = site ? site.id : null;
+  tool.site_name = site ? site.name : null;
+  tool.staff_name = staffName.trim();
+  tool.updated_at = nowIso();
+  saveStore(s);
+}
+
+export function deleteTool(id: number): void {
+  const s = loadStore();
+  s.tools = (s.tools || []).filter((t) => t.id !== id);
+  saveStore(s);
+}
+
+export function addSupplier(input: {
+  name: string;
+  contact_name: string;
+  phone: string;
+  category: string;
+  note: string;
+}): Supplier {
+  const s = loadStore();
+  if (!s.suppliers) s.suppliers = [];
+  const item: Supplier = {
+    id: s.nextId++,
+    name: input.name.trim(),
+    contact_name: input.contact_name.trim(),
+    phone: input.phone.trim(),
+    category: input.category.trim(),
+    note: input.note.trim(),
+  };
+  s.suppliers.unshift(item);
+  saveStore(s);
+  return item;
+}
+
+export function deleteSupplier(id: number): void {
+  const s = loadStore();
+  s.suppliers = (s.suppliers || []).filter((x) => x.id !== id);
+  saveStore(s);
+}
+
+export function applyStockAudit(
+  items: { material_id: number; counted_stock: number }[]
+): number {
+  const s = loadStore();
+  let updated = 0;
+  for (const it of items) {
+    if (!Number.isFinite(it.counted_stock) || it.counted_stock < 0) continue;
+    const mat = s.materials.find((m) => m.id === it.material_id);
+    if (!mat) continue;
+    if (mat.stock !== it.counted_stock) {
+      mat.stock = it.counted_stock;
+      mat.is_critical = mat.min_stock > 0 && mat.stock <= mat.min_stock;
+      updated++;
+    }
+  }
+  saveStore(s);
+  return updated;
 }
 
 export function addStaff(name: string, role: string, phone?: string): Staff {

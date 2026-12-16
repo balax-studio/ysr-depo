@@ -7,6 +7,7 @@ import MovementsView from "@/components/MovementsView";
 import OrdersView from "@/components/OrdersView";
 import MaterialsView from "@/components/MaterialsView";
 import SitesReportsView from "@/components/SitesReportsView";
+import ToolsHubView from "@/components/ToolsHubView";
 import {
   addStaff,
   getAllData,
@@ -19,6 +20,8 @@ import {
   Order,
   Site,
   Staff,
+  Supplier,
+  ToolAsset,
 } from "@/components/types";
 
 const STAFF_STORAGE_KEY = "ysr_active_staff_id";
@@ -36,6 +39,8 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
   const [sites, setSites] = useState<Site[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [tools, setTools] = useState<ToolAsset[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -47,6 +52,8 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
       setSites(data.sites);
       setMovements(data.movements);
       setOrders(data.orders);
+      setTools(data.tools || []);
+      setSuppliers(data.suppliers || []);
       setLoadError(null);
 
       setActiveStaffId((prev) => {
@@ -171,6 +178,16 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
             <SitesReportsView
               sites={sites}
               onSiteCreated={fetchAll}
+            />
+          )}
+          {activeTab === "tools" && (
+            <ToolsHubView
+              tools={tools}
+              suppliers={suppliers}
+              materials={materials}
+              sites={sites}
+              staffList={staffList}
+              onChanged={fetchAll}
             />
           )}
         </>
