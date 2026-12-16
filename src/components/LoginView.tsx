@@ -1,78 +1,65 @@
 "use client";
 
-import React, { useState } from "react";
+import { FormEvent, useState } from "react";
+import { loginUser, type AuthUser } from "@/lib/local-store";
 
-export default function LoginView() {
+interface LoginViewProps {
+  onSuccess?: (user: AuthUser) => void;
+}
+
+export function LoginView({ onSuccess }: LoginViewProps) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!username.trim() || !password) {
-      setError("Kullanıcı adı ve şifre zorunludur.");
-      return;
-    }
-
     setSubmitting(true);
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: username.trim(), password }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Kullanıcı adı veya şifre hatalı.");
+      const user = loginUser(username, password);
+      if (onSuccess) {
+        onSuccess(user);
+      } else {
+        window.location.reload();
       }
-      window.location.reload();
     } catch (err) {
-      setError((err as Error).message);
+      setError(err instanceof Error ? err.message : "Giriş başarısız.");
+    } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F4F3F0] px-4 py-8">
-      <div className="w-full max-w-md bg-white border border-[#D6D3CD] rounded-[6px] overflow-hidden">
-        {/* Top Asphalt Header */}
-        <div className="bg-[#18191B] px-6 py-5 border-b border-[#2E3035] flex items-center gap-3">
-          <div className="w-10 h-10 rounded-[4px] bg-[#D9531E] flex items-center justify-center font-display font-bold text-white text-base tracking-tight shrink-0">
-            YSR
+    <div className="min-h-screen bg-[#F4F3F0] text-[#1A1D1E] flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-[#FFFFFF] border-2 border-[#1A1D1E] p-6 sm:p-8">
+        <div className="border-b-2 border-[#D6D3CD] pb-4 mb-6">
+          <div className="inline-block bg-[#D9531E] text-white text-xs font-mono font-bold px-2.5 py-1 tracking-wider uppercase mb-2">
+            YSR DEPO
           </div>
-          <div>
-            <h1 className="font-display font-bold text-xl text-white leading-tight">
-              YSR Depo
-            </h1>
-            <p className="text-xs text-[#9E9A93] leading-tight">
-              Şantiye Malzeme &amp; Stok Kontrolü
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#1A1D1E]">
+            Malzeme & Şantiye Takip
+          </h1>
+          <p className="text-sm text-[#57534E] mt-1">
+            Devam etmek için personel hesabınızla giriş yapın.
+          </p>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div>
-            <h2 className="font-display font-bold text-lg text-[#18191B]">
-              Sistem Girişi
-            </h2>
-            <p className="text-xs text-[#4B4E54]">
-              Devam etmek için kullanıcı bilgilerinizi girin.
-            </p>
+        {error && (
+          <div
+            role="alert"
+            className="mb-4 border border-[#B91C1C] bg-[#FEF2F2] text-[#B91C1C] px-3 py-2.5 text-sm font-medium"
+          >
+            {error}
           </div>
+        )}
 
-          {error && (
-            <div className="p-3 rounded-[4px] bg-[#FEE2E2] border border-[#FCA5A5] text-sm text-[#B91C1C]">
-              {error}
-            </div>
-          )}
-
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label
               htmlFor="login-username"
-              className="block text-xs font-semibold text-[#4B4E54] mb-1"
+              className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#57534E] mb-1.5"
             >
               Kullanıcı Adı
             </label>
@@ -80,18 +67,18 @@ export default function LoginView() {
               id="login-username"
               type="text"
               autoComplete="username"
+              required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Kullanıcı adınız"
-              className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B] focus:outline-none focus:border-[#D9531E]"
-              required
+              placeholder="Örn: yasar"
+              className="w-full min-h-[44px] px-3 bg-[#F4F3F0] border border-[#D6D3CD] text-[#1A1D1E] text-sm focus:outline-none focus:border-[#D9531E]"
             />
           </div>
 
           <div>
             <label
               htmlFor="login-password"
-              className="block text-xs font-semibold text-[#4B4E54] mb-1"
+              className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#57534E] mb-1.5"
             >
               Şifre
             </label>
@@ -99,18 +86,18 @@ export default function LoginView() {
               id="login-password"
               type="password"
               autoComplete="current-password"
+              required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B] focus:outline-none focus:border-[#D9531E]"
-              required
+              className="w-full min-h-[44px] px-3 bg-[#F4F3F0] border border-[#D6D3CD] text-[#1A1D1E] text-sm focus:outline-none focus:border-[#D9531E]"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-[44px] px-5 rounded-[4px] bg-[#D9531E] hover:bg-[#B84214] disabled:opacity-50 text-white text-sm font-semibold transition-colors"
+            className="w-full min-h-[44px] bg-[#D9531E] hover:bg-[#B84315] disabled:opacity-60 text-white font-semibold text-sm tracking-wide uppercase transition-colors cursor-pointer"
           >
             {submitting ? "Giriş Yapılıyor..." : "Giriş Yap"}
           </button>

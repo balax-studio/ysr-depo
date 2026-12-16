@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { logoutUser } from "@/lib/local-store";
 import { NavTab, Staff } from "./types";
 
 interface AppShellProps {
@@ -130,7 +131,7 @@ export default function AppShell({
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch("/api/auth/logout", { method: "POST" });
+                    logoutUser();
                     window.location.reload();
                   }}
                   className="min-h-[44px] px-3 rounded-[4px] bg-[#26282C] hover:bg-[#B91C1C] text-white border border-[#4B4E54] text-xs font-semibold transition-colors"

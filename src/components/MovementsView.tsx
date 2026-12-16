@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { addMaterial, addMovementsBatch, deleteMovement } from "@/lib/local-store";
 import {
   Material,
   Movement,
@@ -108,18 +109,12 @@ export default function MovementsView({
     setQmSubmitting(true);
     setError(null);
     try {
-      const res = await fetch("/api/materials", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: qmName.trim(),
-          unit: qmUnit.trim(),
-          stock: Number(qmStock || 0),
-          min_stock: Number(qmMinStock || 0),
-        }),
-      });
-      const created = await res.json();
-      if (!res.ok) throw new Error(created.error || "Malzeme eklenemedi.");
+      const created = addMaterial(
+        qmName.trim(),
+        qmUnit.trim(),
+        Number(qmStock || 0),
+        Number(qmMinStock || 0)
+      );
       await onMovementCreated();
       if (created.id) {
         setRows((prev) => {
@@ -159,21 +154,13 @@ export default function MovementsView({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/movements", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type,
-          site_id: siteId ? Number(siteId) : null,
-          staff_id: staffId ? Number(staffId) : activeStaffId,
-          note: note.trim(),
-          items,
-        }),
+      addMovementsBatch({
+        type,
+        site_id: siteId ? Number(siteId) : null,
+        staff_id: staffId ? Number(staffId) : activeStaffId,
+        note: note.trim(),
+        items,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Hareket kaydedilemedi.");
-      }
       setRows([
         {
           key: Date.now(),
@@ -199,9 +186,7 @@ export default function MovementsView({
     setError(null);
     setSuccessMsg(null);
     try {
-      const res = await fetch(`/api/movements?id=${id}`, { method: "DELETE" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Hareket silinemedi.");
+      deleteMovement(id);
       setSuccessMsg(`Hareket #${id} silindi ve stok güncellendi.`);
       await onMovementCreated();
     } catch (err) {

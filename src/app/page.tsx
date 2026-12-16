@@ -1,31 +1,30 @@
-import { Suspense } from "react";
-import { cookies } from "next/headers";
-import { verifySessionToken } from "@/lib/auth";
-import LoginView from "@/components/LoginView";
+"use client";
+
+import { useEffect, useState } from "react";
 import DepoClient from "@/components/DepoClient";
-
-async function SessionGate() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("ysr_session")?.value;
-  const session = verifySessionToken(token);
-
-  if (!session) {
-    return <LoginView />;
-  }
-
-  return <DepoClient currentUser={session} />;
-}
+import { LoginView } from "@/components/LoginView";
+import { getSession, type AuthUser } from "@/lib/local-store";
 
 export default function HomePage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#F4F3F0] text-sm text-[#4B4E54]">
-          Yükleniyor...
-        </div>
-      }
-    >
-      <SessionGate />
-    </Suspense>
-  );
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [checked, setChecked] = useState(false);
+
+  useEffect(() => {
+    setUser(getSession());
+    setChecked(true);
+  }, []);
+
+  if (!checked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F3F0] text-[#1A1D1E] font-mono text-sm">
+        Yükleniyor...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginView onSuccess={(u) => setUser(u)} />;
+  }
+
+  return <DepoClient currentUser={user} onLogout={() => setUser(null)} />;
 }

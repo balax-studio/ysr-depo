@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { addSite, downloadMovementsCsv } from "@/lib/local-store";
 import { Site } from "./types";
 
 interface SitesReportsViewProps {
@@ -32,16 +33,7 @@ export default function SitesReportsView({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/sites", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          location: location.trim(),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Şantiye eklenemedi.");
+      addSite(name.trim(), location.trim());
       setName("");
       setLocation("");
       await onSiteCreated();
@@ -53,12 +45,7 @@ export default function SitesReportsView({
   }
 
   function handleExportCsv() {
-    const params = new URLSearchParams();
-    if (exportSiteId) params.set("site_id", exportSiteId);
-    if (startDate) params.set("start_date", startDate);
-    if (endDate) params.set("end_date", endDate);
-    const qs = params.toString();
-    window.location.href = `/api/export${qs ? `?${qs}` : ""}`;
+    downloadMovementsCsv(exportSiteId || undefined, startDate || undefined, endDate || undefined);
   }
 
   return (

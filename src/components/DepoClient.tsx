@@ -8,6 +8,10 @@ import OrdersView from "@/components/OrdersView";
 import MaterialsView from "@/components/MaterialsView";
 import SitesReportsView from "@/components/SitesReportsView";
 import {
+  addStaff,
+  getAllData,
+} from "@/lib/local-store";
+import {
   Material,
   Movement,
   NavTab,
@@ -20,9 +24,10 @@ const STAFF_STORAGE_KEY = "ysr_active_staff_id";
 
 interface DepoClientProps {
   currentUser: { username: string; displayName: string };
+  onLogout?: () => void;
 }
 
-export default function DepoClient({ currentUser }: DepoClientProps) {
+export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [staffList, setStaffList] = useState<Staff[]>([]);
   const [activeStaffId, setActiveStaffId] = useState<number | null>(null);
@@ -35,48 +40,22 @@ export default function DepoClient({ currentUser }: DepoClientProps) {
 
   const fetchAll = useCallback(async () => {
     try {
-      const [stRes, matRes, siteRes, mvRes, ordRes] = await Promise.all([
-        fetch("/api/staff"),
-        fetch("/api/materials"),
-        fetch("/api/sites"),
-        fetch("/api/movements"),
-        fetch("/api/orders"),
-      ]);
-      if (
-        stRes.status === 401 ||
-        matRes.status === 401 ||
-        siteRes.status === 401 ||
-        mvRes.status === 401 ||
-        ordRes.status === 401
-      ) {
-        window.location.reload();
-        return;
-      }
-      if (!stRes.ok || !matRes.ok || !siteRes.ok || !mvRes.ok || !ordRes.ok) {
-        throw new Error("Veriler yüklenirken bir hata oluştu.");
-      }
-      const [stData, matData, siteData, mvData, ordData] = await Promise.all([
-        stRes.json(),
-        matRes.json(),
-        siteRes.json(),
-        mvRes.json(),
-        ordRes.json(),
-      ]);
-      setStaffList(stData);
-      setMaterials(matData);
-      setSites(siteData);
-      setMovements(mvData);
-      setOrders(ordData);
+      const data = getAllData();
+      setStaffList(data.staff);
+      setMaterials(data.materials);
+      setSites(data.sites);
+      setMovements(data.movements);
+      setOrders(data.orders);
       setLoadError(null);
 
       setActiveStaffId((prev) => {
-        if (prev && stData.some((s: Staff) => s.id === prev)) return prev;
+        if (prev && data.staff.some((s: Staff) => s.id === prev)) return prev;
         const saved =
           typeof window !== "undefined"
             ? Number(window.localStorage.getItem(STAFF_STORAGE_KEY))
             : 0;
-        if (saved && stData.some((s: Staff) => s.id === saved)) return saved;
-        return stData.length > 0 ? stData[0].id : null;
+        if (saved && data.staff.some((s: Staff) => s.id === saved)) return saved;
+        return data.staff.length > 0 ? data.staff[0].id : null;
       });
     } catch (err) {
       setLoadError((err as Error).message);
@@ -101,17 +80,9 @@ export default function DepoClient({ currentUser }: DepoClientProps) {
     role: string;
     phone: string;
   }) {
-    const res = await fetch("/api/staff", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Personel eklenemedi.");
+    const created = addStaff(payload.name, payload.role, payload.phone);
     await fetchAll();
-    if (data.id) {
-      handleSelectStaff(data.id);
-    }
+    handleSelectStaff(created.id);
   }
 
   const criticalCount = materials.filter((m) => m.is_critical).length;

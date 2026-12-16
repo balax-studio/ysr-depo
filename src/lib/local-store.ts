@@ -1,0 +1,430 @@
+import type { Material, Movement, Order, OrderStatus, Site, Staff } from "@/components/types";
+
+export interface AuthUser {
+  username: string;
+  displayName: string;
+}
+
+const USERS: Record<string, { password: string; displayName: string }> = {
+  yasar: { password: "yasar", displayName: "Yaşar" },
+  cihat: { password: "cihat", displayName: "Cihat" },
+  harun: { password: "harun", displayName: "Harun" },
+  nurullah: { password: "nurullah", displayName: "Nurullah" },
+};
+
+const STORE_KEY = "ysr_depo_store_v1";
+const SESSION_KEY = "ysr_depo_session_v1";
+
+interface StoreData {
+  sites: Site[];
+  staff: Staff[];
+  materials: Material[];
+  movements: Movement[];
+  orders: Order[];
+  nextId: number;
+}
+
+function nowIso(): string {
+  return new Date().toISOString().slice(0, 19).replace("T", " ");
+}
+
+function seedData(): StoreData {
+  const now = nowIso();
+  const sites: Site[] = [
+    { id: 1, name: "Kadıköy Kentsel Dönüşüm Şantiyesi", location: "Kadıköy / İstanbul", created_at: now },
+    { id: 2, name: "Başakşehir Konut Projesi", location: "Başakşehir / İstanbul", created_at: now },
+    { id: 3, name: "Ataşehir Finans Merkezi Ek Blok", location: "Ataşehir / İstanbul", created_at: now },
+  ];
+  const staff: Staff[] = [
+    { id: 1, name: "Yaşar Yılmaz", role: "Depo Sorumlusu", phone: "0532 100 20 30", created_at: now },
+    { id: 2, name: "Cihat Demir", role: "Şantiye Şefi", phone: "0533 200 30 40", created_at: now },
+    { id: 3, name: "Harun Kaya", role: "Satın Alma", phone: "0534 300 40 50", created_at: now },
+    { id: 4, name: "Nurullah Şahin", role: "Saha Mühendisi", phone: "0535 400 50 60", created_at: now },
+  ];
+  const materials: Material[] = [
+    { id: 1, name: "CEM I 42.5 Çimento (50 kg)", unit: "Torba", stock: 240, min_stock: 100, is_critical: false, created_at: now },
+    { id: 2, name: "12mm Nervürlü İnşaat Demiri", unit: "Ton", stock: 14.5, min_stock: 5, is_critical: false, created_at: now },
+    { id: 3, name: "20x20x40 Bims Blok", unit: "Adet", stock: 850, min_stock: 1000, is_critical: true, created_at: now },
+    { id: 4, name: "3x2.5 NYM Elektrik Kablosu", unit: "Metre", stock: 1200, min_stock: 400, is_critical: false, created_at: now },
+    { id: 5, name: "PPRC Ø25 Temiz Su Borusu", unit: "Metre", stock: 320, min_stock: 150, is_critical: false, created_at: now },
+    { id: 6, name: "C25 Hazır Beton Katkısı", unit: "Litre", stock: 45, min_stock: 60, is_critical: true, created_at: now },
+  ];
+  const movements: Movement[] = [
+    {
+      id: 1,
+      type: "in",
+      material_id: 1,
+      material_name: "CEM I 42.5 Çimento (50 kg)",
+      material_unit: "Torba",
+      site_id: null,
+      site_name: null,
+      staff_id: 1,
+      staff_name: "Yaşar Yılmaz",
+      quantity: 300,
+      note: "Merkez depo haftalık çimento girişi",
+      created_at: now,
+    },
+    {
+      id: 2,
+      type: "out",
+      material_id: 1,
+      material_name: "CEM I 42.5 Çimento (50 kg)",
+      material_unit: "Torba",
+      site_id: 1,
+      site_name: "Kadıköy Kentsel Dönüşüm Şantiyesi",
+      staff_id: 2,
+      staff_name: "Cihat Demir",
+      quantity: 80,
+      note: "A Blok sıva ekibi sevkiyatı",
+      created_at: now,
+    },
+    {
+      id: 3,
+      type: "return",
+      material_id: 1,
+      material_name: "CEM I 42.5 Çimento (50 kg)",
+      material_unit: "Torba",
+      site_id: 1,
+      site_name: "Kadıköy Kentsel Dönüşüm Şantiyesi",
+      staff_id: 2,
+      staff_name: "Cihat Demir",
+      quantity: 20,
+      note: "Artan sağlam torbalar depoya iade",
+      created_at: now,
+    },
+  ];
+  const orders: Order[] = [
+    {
+      id: 1,
+      material_id: 3,
+      material_name: "20x20x40 Bims Blok",
+      material_unit: "Adet",
+      site_id: 2,
+      site_name: "Başakşehir Konut Projesi",
+      ordered_by_staff_id: 3,
+      ordered_by_name: "Harun Kaya",
+      quantity: 2000,
+      status: "Sipariş Verildi",
+      note: "3. kat duvar örme için acil",
+      created_at: now,
+    },
+    {
+      id: 2,
+      material_id: 6,
+      material_name: "C25 Hazır Beton Katkısı",
+      material_unit: "Litre",
+      site_id: null,
+      site_name: null,
+      ordered_by_staff_id: 1,
+      ordered_by_name: "Yaşar Yılmaz",
+      quantity: 120,
+      status: "Yolda",
+      note: "Merkez depo stok takviyesi",
+      created_at: now,
+    },
+  ];
+  return { sites, staff, materials, movements, orders, nextId: 100 };
+}
+
+function loadStore(): StoreData {
+  if (typeof window === "undefined") return seedData();
+  try {
+    const raw = window.localStorage.getItem(STORE_KEY);
+    if (!raw) {
+      const initial = seedData();
+      window.localStorage.setItem(STORE_KEY, JSON.stringify(initial));
+      return initial;
+    }
+    return JSON.parse(raw) as StoreData;
+  } catch {
+    return seedData();
+  }
+}
+
+function saveStore(data: StoreData): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(STORE_KEY, JSON.stringify(data));
+}
+
+export function getSession(): AuthUser | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(SESSION_KEY);
+    return raw ? (JSON.parse(raw) as AuthUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function loginUser(username: string, password: string): AuthUser {
+  const key = username.trim().toLowerCase();
+  const user = USERS[key];
+  if (!user || user.password !== password) {
+    throw new Error("Kullanıcı adı veya şifre hatalı.");
+  }
+  const session: AuthUser = { username: key, displayName: user.displayName };
+  window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  return session;
+}
+
+export function logoutUser(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(SESSION_KEY);
+}
+
+export function getAllData() {
+  const s = loadStore();
+  return {
+    sites: s.sites,
+    staff: s.staff,
+    materials: s.materials,
+    movements: s.movements,
+    orders: s.orders,
+  };
+}
+
+export function addStaff(name: string, role: string, phone?: string): Staff {
+  const s = loadStore();
+  const item: Staff = {
+    id: s.nextId++,
+    name: name.trim(),
+    role: role.trim(),
+    phone: phone?.trim() || "",
+    created_at: nowIso(),
+  };
+  s.staff.push(item);
+  saveStore(s);
+  return item;
+}
+
+export function addSite(name: string, location?: string): Site {
+  const s = loadStore();
+  const item: Site = {
+    id: s.nextId++,
+    name: name.trim(),
+    location: location?.trim() || "",
+    created_at: nowIso(),
+  };
+  s.sites.push(item);
+  saveStore(s);
+  return item;
+}
+
+export function addMaterial(name: string, unit: string, stock: number, minStock: number): Material {
+  const s = loadStore();
+  const item: Material = {
+    id: s.nextId++,
+    name: name.trim(),
+    unit: unit.trim(),
+    stock,
+    min_stock: minStock,
+    is_critical: stock <= minStock,
+    created_at: nowIso(),
+  };
+  s.materials.push(item);
+  saveStore(s);
+  return item;
+}
+
+export function updateMaterialMinStock(id: number, minStock: number): Material {
+  const s = loadStore();
+  const mat = s.materials.find((m) => m.id === id);
+  if (!mat) throw new Error("Malzeme bulunamadı.");
+  mat.min_stock = minStock;
+  mat.is_critical = mat.stock <= minStock;
+  saveStore(s);
+  return mat;
+}
+
+export function addMovementsBatch(input: {
+  type: "in" | "out" | "return";
+  site_id: number | null;
+  staff_id: number | null;
+  note: string | null;
+  items: { material_id: number; quantity: number }[];
+}): Movement[] {
+  const s = loadStore();
+  if (!input.items.length) throw new Error("En az bir malzeme satırı eklemelisiniz.");
+
+  // Check stock first for 'out'
+  if (input.type === "out") {
+    const needed = new Map<number, number>();
+    for (const item of input.items) {
+      needed.set(item.material_id, (needed.get(item.material_id) || 0) + item.quantity);
+    }
+    for (const [matId, qty] of needed.entries()) {
+      const mat = s.materials.find((m) => m.id === matId);
+      if (!mat) throw new Error("Malzeme bulunamadı.");
+      if (mat.stock < qty) {
+        throw new Error(`Yetersiz stok: ${mat.name} (Mevcut: ${mat.stock} ${mat.unit}, İstenen: ${qty})`);
+      }
+    }
+  }
+
+  const site = input.site_id ? s.sites.find((x) => x.id === input.site_id) : null;
+  const staff = input.staff_id ? s.staff.find((x) => x.id === input.staff_id) : null;
+  const created: Movement[] = [];
+
+  for (const item of input.items) {
+    const mat = s.materials.find((m) => m.id === item.material_id);
+    if (!mat) throw new Error("Malzeme bulunamadı.");
+    if (input.type === "out") {
+      mat.stock = Number((mat.stock - item.quantity).toFixed(4));
+    } else {
+      mat.stock = Number((mat.stock + item.quantity).toFixed(4));
+    }
+    const mv: Movement = {
+      id: s.nextId++,
+      type: input.type,
+      material_id: mat.id,
+      material_name: mat.name,
+      material_unit: mat.unit,
+      site_id: site ? site.id : null,
+      site_name: site ? site.name : null,
+      staff_id: staff ? staff.id : null,
+      staff_name: staff ? staff.name : null,
+      quantity: item.quantity,
+      note: input.note?.trim() || "",
+      created_at: nowIso(),
+    };
+    s.movements.unshift(mv);
+    created.push(mv);
+  }
+
+  saveStore(s);
+  return created;
+}
+
+export function deleteMovement(id: number): void {
+  const s = loadStore();
+  const idx = s.movements.findIndex((m) => m.id === id);
+  if (idx === -1) throw new Error("Hareket bulunamadı.");
+  const mv = s.movements[idx];
+  const mat = s.materials.find((m) => m.id === mv.material_id);
+  if (mat) {
+    if (mv.type === "out") {
+      mat.stock = Number((mat.stock + mv.quantity).toFixed(4));
+    } else {
+      if (mat.stock < mv.quantity) {
+        throw new Error(`Geri alma için yetersiz stok (${mat.name}: ${mat.stock} ${mat.unit}).`);
+      }
+      mat.stock = Number((mat.stock - mv.quantity).toFixed(4));
+    }
+  }
+  s.movements.splice(idx, 1);
+  saveStore(s);
+}
+
+export function addOrder(input: {
+  material_id: number;
+  site_id: number | null;
+  ordered_by_staff_id: number | null;
+  quantity: number;
+  note: string | null;
+}): Order {
+  const s = loadStore();
+  const mat = s.materials.find((m) => m.id === input.material_id);
+  if (!mat) throw new Error("Malzeme bulunamadı.");
+  const site = input.site_id ? s.sites.find((x) => x.id === input.site_id) : null;
+  const staff = input.ordered_by_staff_id ? s.staff.find((x) => x.id === input.ordered_by_staff_id) : null;
+
+  const order: Order = {
+    id: s.nextId++,
+    material_id: mat.id,
+    material_name: mat.name,
+    material_unit: mat.unit,
+    site_id: site ? site.id : null,
+    site_name: site ? site.name : null,
+    ordered_by_staff_id: staff ? staff.id : null,
+    ordered_by_name: staff ? staff.name : null,
+    quantity: input.quantity,
+    status: "Sipariş Verildi",
+    note: input.note?.trim() || "",
+    created_at: nowIso(),
+  };
+  s.orders.unshift(order);
+  saveStore(s);
+  return order;
+}
+
+export function updateOrderStatus(id: number, status: OrderStatus, createMovement = false): Order {
+  const s = loadStore();
+  const order = s.orders.find((o) => o.id === id);
+  if (!order) throw new Error("Sipariş bulunamadı.");
+  order.status = status;
+
+  if (status === "Teslim Alındı" && createMovement) {
+    const mat = s.materials.find((m) => m.id === order.material_id);
+    if (mat) {
+      mat.stock = Number((mat.stock + order.quantity).toFixed(4));
+      s.movements.unshift({
+        id: s.nextId++,
+        type: "in",
+        material_id: mat.id,
+        material_name: mat.name,
+        material_unit: mat.unit,
+        site_id: order.site_id,
+        site_name: order.site_name,
+        staff_id: order.ordered_by_staff_id,
+        staff_name: order.ordered_by_name,
+        quantity: order.quantity,
+        note: `Sipariş #${order.id} teslim alındı`,
+        created_at: nowIso(),
+      });
+    }
+  }
+
+  saveStore(s);
+  return order;
+}
+
+export function downloadMovementsCsv(siteId?: string, startDate?: string, endDate?: string): void {
+  const s = loadStore();
+  let rows = s.movements;
+  if (siteId) {
+    const sid = Number(siteId);
+    rows = rows.filter((r) => r.site_id === sid);
+  }
+  if (startDate) {
+    rows = rows.filter((r) => r.created_at.slice(0, 10) >= startDate);
+  }
+  if (endDate) {
+    rows = rows.filter((r) => r.created_at.slice(0, 10) <= endDate);
+  }
+
+  const typeLabel = (t: Movement["type"]) =>
+    t === "in" ? "Giriş" : t === "out" ? "Şantiyeye Çıkış" : "Şantiyeden İade";
+
+  const escape = (v: string | number | null | undefined) => {
+    const str = String(v ?? "");
+    return `"${str.replace(/"/g, '""')}"`;
+  };
+
+  const header = ["ID", "Tarih", "İşlem Tipi", "Malzeme", "Miktar", "Birim", "Şantiye", "Personel", "Not"].join(";");
+  const lines = rows.map((r) =>
+    [
+      r.id,
+      r.created_at,
+      typeLabel(r.type),
+      r.material_name,
+      r.quantity,
+      r.material_unit,
+      r.site_name || "Merkez Depo",
+      r.staff_name || "-",
+      r.note || "",
+    ]
+      .map(escape)
+      .join(";")
+  );
+
+  const csv = "\uFEFF" + [header, ...lines].join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `ysr-depo-hareketler-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}

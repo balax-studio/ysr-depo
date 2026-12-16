@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { addMaterial, updateMaterialMinStock } from "@/lib/local-store";
 import { Material } from "./types";
 
 interface MaterialsViewProps {
@@ -33,18 +34,12 @@ export default function MaterialsView({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/materials", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          unit: unit.trim(),
-          stock: Number(stock || 0),
-          min_stock: Number(minStock || 0),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Malzeme eklenemedi.");
+      addMaterial(
+        name.trim(),
+        unit.trim(),
+        Number(stock || 0),
+        Number(minStock || 0)
+      );
       setName("");
       setStock("0");
       setMinStock("0");
@@ -65,18 +60,7 @@ export default function MaterialsView({
     setSavingEdit(true);
     setError(null);
     try {
-      const res = await fetch("/api/materials", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: m.id,
-          name: m.name,
-          unit: m.unit,
-          min_stock: val,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Kritik eşik güncellenemedi.");
+      updateMaterialMinStock(m.id, val);
       setEditingId(null);
       await onMaterialCreated();
     } catch (err) {

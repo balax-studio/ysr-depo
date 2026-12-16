@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { addOrder, updateOrderStatus } from "@/lib/local-store";
 import {
   Material,
   Order,
@@ -75,20 +76,13 @@ export default function OrdersView({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          material_id: Number(materialId),
-          site_id: siteId ? Number(siteId) : null,
-          ordered_by_staff_id: orderedByStaffId ? Number(orderedByStaffId) : activeStaffId,
-          quantity: qty,
-          status: "Sipariş Verildi",
-          note: note.trim(),
-        }),
+      addOrder({
+        material_id: Number(materialId),
+        site_id: siteId ? Number(siteId) : null,
+        ordered_by_staff_id: orderedByStaffId ? Number(orderedByStaffId) : activeStaffId,
+        quantity: qty,
+        note: note.trim(),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Sipariş oluşturulamadı.");
       setQuantity("");
       setNote("");
       await onOrderChanged();
@@ -107,17 +101,7 @@ export default function OrdersView({
     setUpdatingId(orderId);
     setError(null);
     try {
-      const res = await fetch("/api/orders", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: orderId,
-          status,
-          ...(createMovement ? { create_movement: true } : {}),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Durum güncellenemedi.");
+      updateOrderStatus(orderId, status, createMovement);
       await onOrderChanged();
     } catch (err) {
       setError((err as Error).message);
