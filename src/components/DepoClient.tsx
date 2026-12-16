@@ -15,6 +15,7 @@ import {
 } from "@/lib/local-store";
 import { restoreSavedFolder } from "@/lib/folder-sync";
 import {
+  Depot,
   Material,
   Movement,
   NavTab,
@@ -42,6 +43,7 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [tools, setTools] = useState<ToolAsset[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [depots, setDepots] = useState<Depot[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -55,6 +57,7 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
       setOrders(data.orders);
       setTools(data.tools || []);
       setSuppliers(data.suppliers || []);
+      setDepots(data.depots || [{ id: 1, name: "Ana Depo", type: "Depo" }]);
       setLoadError(null);
 
       setActiveStaffId((prev) => {
@@ -157,6 +160,7 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
             <MovementsView
               materials={materials}
               sites={sites}
+              depots={depots}
               staffList={staffList}
               movements={movements}
               activeStaffId={activeStaffId}
@@ -182,6 +186,7 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
           {activeTab === "sites" && (
             <SitesReportsView
               sites={sites}
+              depots={depots}
               onSiteCreated={fetchAll}
             />
           )}

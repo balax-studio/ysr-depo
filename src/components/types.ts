@@ -31,10 +31,19 @@ export interface Staff {
   created_at?: string;
 }
 
+export interface Depot {
+  id: number;
+  name: string;
+  type: "Depo" | "Araç";
+}
+
 export interface Material {
   id: number;
   code?: string;
   brand?: string;
+  shelf?: string;
+  unit_price?: number;
+  depot_stocks?: Record<number, number>;
   name: string;
   unit: string;
   stock: number;
@@ -57,8 +66,12 @@ export interface Movement {
   id: number;
   type: MovementType;
   site_id: number | null;
+  depot_id?: number;
+  depot_name?: string;
   material_id: number;
   quantity: number;
+  unit_price?: number;
+  total_cost?: number;
   staff_id: number | null;
   note: string;
   created_at: string;

@@ -91,6 +91,7 @@ function printMovementReceipt(mv: Movement) {
   win.document.close();
 }
 import {
+  Depot,
   Material,
   Movement,
   MovementType,
@@ -103,6 +104,7 @@ import {
 interface MovementsViewProps {
   materials: Material[];
   sites: Site[];
+  depots?: Depot[];
   staffList: Staff[];
   movements: Movement[];
   activeStaffId: number | null;
@@ -124,6 +126,7 @@ const TYPE_BADGE: Record<MovementType, string> = {
 export default function MovementsView({
   materials,
   sites,
+  depots = [{ id: 1, name: "Ana Depo", type: "Depo" }],
   staffList,
   movements,
   activeStaffId,
@@ -134,6 +137,7 @@ export default function MovementsView({
     sites.length > 0 ? String(sites[0].id) : ""
   );
   const [requestedBy, setRequestedBy] = useState<string>("");
+  const [depotId, setDepotId] = useState<string>("1");
   const [siteId, setSiteId] = useState<string>("");
   const [staffId, setStaffId] = useState<string>(activeStaffId ? String(activeStaffId) : "");
   const [note, setNote] = useState<string>("");
@@ -263,6 +267,7 @@ export default function MovementsView({
       } else {
         addMovementsBatch({
           type,
+          depot_id: depotId ? Number(depotId) : 1,
           site_id: siteId ? Number(siteId) : null,
           staff_id: staffId ? Number(staffId) : activeStaffId,
           requested_by: requestedBy.trim(),
@@ -510,6 +515,22 @@ export default function MovementsView({
             </div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#4B4E54] mb-1">
+                Depo / Servis Aracı
+              </label>
+              <select
+                value={depotId}
+                onChange={(e) => setDepotId(e.target.value)}
+                className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B]"
+              >
+                {depots.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name} ({d.type})
+                  </option>
+                ))}
+              </select>
+            </div>
             <div>
               <label className="block text-xs font-semibold text-[#4B4E54] mb-1">
                 {type === "transfer" ? "Hedef Şantiye (Nereye)" : "Şantiye / Hedef"}

@@ -1,4 +1,5 @@
 import type {
+  Depot,
   Material,
   Movement,
   Order,
@@ -36,6 +37,7 @@ interface StoreData {
   orders: Order[];
   tools?: ToolAsset[];
   suppliers?: Supplier[];
+  depots?: Depot[];
   nextId: number;
 }
 
@@ -189,7 +191,30 @@ export function getAllData() {
     orders: s.orders,
     tools: s.tools || [],
     suppliers: s.suppliers || [],
+    depots: s.depots && s.depots.length > 0 ? s.depots : [{ id: 1, name: "Ana Depo", type: "Depo" as const }],
   };
+}
+
+export function addDepot(name: string, type: "Depo" | "Araç"): Depot {
+  const s = loadStore();
+  if (!s.depots || s.depots.length === 0) {
+    s.depots = [{ id: 1, name: "Ana Depo", type: "Depo" }];
+  }
+  const item: Depot = {
+    id: s.nextId++,
+    name: name.trim(),
+    type,
+  };
+  s.depots.push(item);
+  saveStore(s);
+  return item;
+}
+
+export function deleteDepot(id: number): void {
+  if (id === 1) return; // Ana Depo silinemez
+  const s = loadStore();
+  s.depots = (s.depots || []).filter((d) => d.id !== id);
+  saveStore(s);
 }
 
 export function addTool(input: {
@@ -324,7 +349,9 @@ export function addMaterial(
   stock: number,
   minStock: number,
   code?: string,
-  brand?: string
+  brand?: string,
+  shelf?: string,
+  unitPrice?: number
 ): Material {
   const s = loadStore();
   const id = s.nextId++;
@@ -332,6 +359,8 @@ export function addMaterial(
     id,
     code: (code?.trim() || `MLZ-${id}`).toUpperCase(),
     brand: brand?.trim() || "",
+    shelf: shelf?.trim() || "",
+    unit_price: Number.isFinite(unitPrice) && (unitPrice ?? 0) >= 0 ? Number(unitPrice) : 0,
     name: name.trim(),
     unit: unit.trim(),
     stock,
@@ -395,7 +424,7 @@ export function updateMaterialMinStock(id: number, minStock: number): Material {
 
 export function updateMaterial(
   id: number,
-  input: { code: string; name: string; unit: string; stock: number; min_stock: number }
+  input: { code: string; name: string; unit: string; stock: number; min_stock: number; shelf?: string; unit_price?: number }
 ): Material {
   const s = loadStore();
   const mat = s.materials.find((m) => m.id === id);
@@ -405,6 +434,8 @@ export function updateMaterial(
   mat.unit = input.unit.trim() || "Adet";
   mat.stock = input.stock;
   mat.min_stock = input.min_stock;
+  if (input.shelf !== undefined) mat.shelf = input.shelf.trim();
+  if (input.unit_price !== undefined) mat.unit_price = Math.max(0, Number(input.unit_price) || 0);
   mat.is_critical = mat.min_stock > 0 && mat.stock <= mat.min_stock;
   saveStore(s);
   return mat;
@@ -499,6 +530,7 @@ export function resetAllData(): void {
 
 export function addMovementsBatch(input: {
   type: "in" | "out" | "return";
+  depot_id?: number;
   site_id: number | null;
   staff_id: number | null;
   requested_by?: string;
@@ -532,17 +564,27 @@ export function addMovementsBatch(input: {
   const staff = input.staff_id ? s.staff.find((x) => x.id === input.staff_id) : null;
   const created: Movement[] = [];
 
+  const depotList = s.depots && s.depots.length > 0 ? s.depots : [{ id: 1, name: "Ana Depo", type: "Depo" as const }];
+  const depot = depotList.find((d) => d.id === (input.depot_id || 1)) || depotList[0];
+
   for (const item of input.items) {
     const mat = s.materials.find((m) => m.id === item.material_id);
     if (!mat) throw new Error("Malzeme bulunamadı.");
+    if (!mat.depot_stocks) mat.depot_stocks = { 1: mat.stock };
+    const curDepotStock = mat.depot_stocks[depot.id] ?? (depot.id === 1 ? mat.stock : 0);
     if (input.type === "out") {
       mat.stock = Number((mat.stock - item.quantity).toFixed(4));
+      mat.depot_stocks[depot.id] = Number((curDepotStock - item.quantity).toFixed(4));
     } else {
       mat.stock = Number((mat.stock + item.quantity).toFixed(4));
+      mat.depot_stocks[depot.id] = Number((curDepotStock + item.quantity).toFixed(4));
     }
+    const uPrice = mat.unit_price || 0;
     const mv: Movement = {
       id: s.nextId++,
       type: input.type,
+      depot_id: depot.id,
+      depot_name: depot.name,
       material_id: mat.id,
       material_name: mat.name,
       material_unit: mat.unit,
@@ -552,6 +594,8 @@ export function addMovementsBatch(input: {
       staff_name: staff ? staff.name : null,
       requested_by: input.requested_by?.trim() || "",
       quantity: item.quantity,
+      unit_price: uPrice,
+      total_cost: Number((uPrice * item.quantity).toFixed(2)),
       note: input.note?.trim() || "",
       created_at: nowIso(),
     };
@@ -639,6 +683,7 @@ export interface SiteMaterialSummaryRow {
   total_out: number;
   total_return: number;
   net_remaining: number;
+  net_cost: number;
 }
 
 export function getSiteMaterialSummary(siteId: number): SiteMaterialSummaryRow[] {
@@ -647,6 +692,8 @@ export function getSiteMaterialSummary(siteId: number): SiteMaterialSummaryRow[]
   for (const mv of s.movements) {
     if (mv.site_id !== siteId) continue;
     if (mv.type !== "out" && mv.type !== "return") continue;
+    const mat = s.materials.find((m) => m.id === mv.material_id);
+    const unitPrice = mv.unit_price ?? mat?.unit_price ?? 0;
     const existing = map.get(mv.material_id) || {
       material_id: mv.material_id,
       material_name: mv.material_name || `#${mv.material_id}`,
@@ -654,10 +701,12 @@ export function getSiteMaterialSummary(siteId: number): SiteMaterialSummaryRow[]
       total_out: 0,
       total_return: 0,
       net_remaining: 0,
+      net_cost: 0,
     };
     if (mv.type === "out") existing.total_out += mv.quantity;
     else existing.total_return += mv.quantity;
     existing.net_remaining = Number((existing.total_out - existing.total_return).toFixed(4));
+    existing.net_cost = Number((existing.net_remaining * unitPrice).toFixed(2));
     map.set(mv.material_id, existing);
   }
   return Array.from(map.values()).sort((a, b) => b.net_remaining - a.net_remaining);

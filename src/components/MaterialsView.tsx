@@ -27,6 +27,8 @@ export default function MaterialsView({
 }: MaterialsViewProps) {
   const [name, setName] = useState("");
   const [brand, setBrand] = useState("");
+  const [shelf, setShelf] = useState("");
+  const [unitPrice, setUnitPrice] = useState("");
   const [unit, setUnit] = useState("Adet");
   const [stock, setStock] = useState("0");
   const [minStock, setMinStock] = useState("0");
@@ -84,10 +86,14 @@ export default function MaterialsView({
         Number(stock || 0),
         Number(minStock || 0),
         undefined,
-        brand.trim()
+        brand.trim(),
+        shelf.trim(),
+        Number(unitPrice || 0)
       );
       setName("");
       setBrand("");
+      setShelf("");
+      setUnitPrice("");
       setStock("0");
       setMinStock("0");
       await onMaterialCreated();
@@ -483,7 +489,17 @@ export default function MaterialsView({
                           {m.brand}
                         </span>
                       )}
+                      {m.shelf && (
+                        <span className="inline-block mr-2 px-1.5 py-0.5 rounded-[2px] bg-[#E0F2FE] text-[#0369A1] font-mono text-xs">
+                          Raf: {m.shelf}
+                        </span>
+                      )}
                       {m.name}
+                      {(m.unit_price ?? 0) > 0 && (
+                        <span className="ml-2 text-xs font-mono text-[#0F766E]">
+                          ({m.unit_price} ₺)
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-[#4B4E54]">{m.unit}</td>
                     <td

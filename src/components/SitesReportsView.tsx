@@ -2,7 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import {
+  addDepot,
   addSite,
+  deleteDepot,
   deleteSite,
   downloadMovementsCsv,
   getExportPayload,
@@ -18,15 +20,17 @@ import {
   syncToLocalFolder,
   type SyncState,
 } from "@/lib/folder-sync";
-import { Site } from "./types";
+import { Depot, Site } from "./types";
 
 interface SitesReportsViewProps {
   sites: Site[];
+  depots?: Depot[];
   onSiteCreated: () => Promise<void>;
 }
 
 export default function SitesReportsView({
   sites,
+  depots = [{ id: 1, name: "Ana Depo", type: "Depo" }],
   onSiteCreated,
 }: SitesReportsViewProps) {
   const [name, setName] = useState("");
@@ -36,6 +40,8 @@ export default function SitesReportsView({
   const [expandedSiteId, setExpandedSiteId] = useState<number | null>(null);
   const [syncState, setSyncState] = useState<SyncState>(() => getSyncState());
   const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
+  const [depotName, setDepotName] = useState("");
+  const [depotType, setDepotType] = useState<"Depo" | "Araç">("Araç");
 
   useEffect(() => {
     return subscribeSyncState(setSyncState);
@@ -284,6 +290,7 @@ export default function SitesReportsView({
                               <th className="py-2 px-3 text-right">Toplam Giden</th>
                               <th className="py-2 px-3 text-right">İade</th>
                               <th className="py-2 px-3 text-right">Sahada Net Kalan</th>
+                              <th className="py-2 px-3 text-right">Net Maliyet (₺)</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#D6D3CD] bg-white">
@@ -293,6 +300,9 @@ export default function SitesReportsView({
                                 <td className="py-2 px-3 text-right font-mono">{row.total_out} {row.material_unit}</td>
                                 <td className="py-2 px-3 text-right font-mono text-[#B45309]">{row.total_return} {row.material_unit}</td>
                                 <td className="py-2 px-3 text-right font-mono font-bold text-[#18191B]">{row.net_remaining} {row.material_unit}</td>
+                                <td className="py-2 px-3 text-right font-mono font-semibold text-[#0F766E]">
+                                  {row.net_cost > 0 ? `${row.net_cost.toLocaleString("tr-TR")} ₺` : "-"}
+                                </td>
                               </tr>
                             ))}
                           </tbody>
@@ -305,6 +315,70 @@ export default function SitesReportsView({
             })}
           </div>
         )}
+      </section>
+
+      {/* Depolar & Servis Araçları */}
+      <section className="bg-white border border-[#D6D3CD] rounded-[6px] p-4 sm:p-6">
+        <h3 className="font-display font-bold text-base text-[#18191B] mb-1">
+          Depolar &amp; Servis Araçları ({depots.length})
+        </h3>
+        <p className="text-xs text-[#6E7178] mb-4">
+          Ana depo dışında şantiyeye malzeme taşıyan servis araçları veya ek depolar tanımlayın.
+        </p>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!depotName.trim()) return;
+            addDepot(depotName, depotType);
+            setDepotName("");
+            await onSiteCreated();
+          }}
+          className="flex flex-wrap gap-2 mb-4"
+        >
+          <input
+            type="text"
+            value={depotName}
+            onChange={(e) => setDepotName(e.target.value)}
+            placeholder="Örn: 34 ABC 123 Kamyonet / İkitelli Depo"
+            className="flex-1 min-w-[200px] min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm"
+          />
+          <select
+            value={depotType}
+            onChange={(e) => setDepotType(e.target.value as "Depo" | "Araç")}
+            className="min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm"
+          >
+            <option value="Araç">Servis Aracı</option>
+            <option value="Depo">Depo</option>
+          </select>
+          <button
+            type="submit"
+            className="min-h-[44px] px-4 rounded-[4px] bg-[#18191B] text-white text-sm font-semibold"
+          >
+            Ekle
+          </button>
+        </form>
+        <div className="flex flex-wrap gap-2">
+          {depots.map((d) => (
+            <div
+              key={d.id}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[4px] bg-[#F4F3F0] border border-[#D6D3CD] text-xs font-medium"
+            >
+              <span>{d.name} ({d.type})</span>
+              {d.id !== 1 && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    deleteDepot(d.id);
+                    await onSiteCreated();
+                  }}
+                  className="text-[#B91C1C] font-bold"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Local Folder Auto-Sync Card */}
