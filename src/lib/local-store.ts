@@ -32,100 +32,13 @@ function nowIso(): string {
 
 function seedData(): StoreData {
   const now = nowIso();
-  const sites: Site[] = [
-    { id: 1, name: "Kadıköy Kentsel Dönüşüm Şantiyesi", location: "Kadıköy / İstanbul", created_at: now },
-    { id: 2, name: "Başakşehir Konut Projesi", location: "Başakşehir / İstanbul", created_at: now },
-    { id: 3, name: "Ataşehir Finans Merkezi Ek Blok", location: "Ataşehir / İstanbul", created_at: now },
-  ];
   const staff: Staff[] = [
     { id: 1, name: "Yaşar Okudan", role: "Depo Sorumlusu", phone: "0532 100 20 30", created_at: now },
     { id: 2, name: "Cihat Okudan", role: "Şantiye Şefi", phone: "0533 200 30 40", created_at: now },
     { id: 3, name: "Harun Efe", role: "Satın Alma", phone: "0534 300 40 50", created_at: now },
     { id: 4, name: "Nurullah Canpolat", role: "Saha Mühendisi", phone: "0535 400 50 60", created_at: now },
   ];
-  const materials: Material[] = [
-    { id: 1, code: "CM-01", name: "CEM I 42.5 Çimento (50 kg)", unit: "Torba", stock: 240, min_stock: 100, is_critical: false, created_at: now },
-    { id: 2, code: "DM-12", name: "12mm Nervürlü İnşaat Demiri", unit: "Ton", stock: 14.5, min_stock: 5, is_critical: false, created_at: now },
-    { id: 3, code: "BM-20", name: "20x20x40 Bims Blok", unit: "Adet", stock: 850, min_stock: 1000, is_critical: true, created_at: now },
-    { id: 4, code: "KB-325", name: "3x2.5 NYM Elektrik Kablosu", unit: "Metre", stock: 1200, min_stock: 400, is_critical: false, created_at: now },
-    { id: 5, code: "SU-25", name: "PPRC Ø25 Temiz Su Borusu", unit: "Metre", stock: 320, min_stock: 150, is_critical: false, created_at: now },
-    { id: 6, code: "BT-25", name: "C25 Hazır Beton Katkısı", unit: "Litre", stock: 45, min_stock: 60, is_critical: true, created_at: now },
-  ];
-  const movements: Movement[] = [
-    {
-      id: 1,
-      type: "in",
-      material_id: 1,
-      material_name: "CEM I 42.5 Çimento (50 kg)",
-      material_unit: "Torba",
-      site_id: null,
-      site_name: null,
-      staff_id: 1,
-      staff_name: "Yaşar Yılmaz",
-      quantity: 300,
-      note: "Merkez depo haftalık çimento girişi",
-      created_at: now,
-    },
-    {
-      id: 2,
-      type: "out",
-      material_id: 1,
-      material_name: "CEM I 42.5 Çimento (50 kg)",
-      material_unit: "Torba",
-      site_id: 1,
-      site_name: "Kadıköy Kentsel Dönüşüm Şantiyesi",
-      staff_id: 2,
-      staff_name: "Cihat Demir",
-      quantity: 80,
-      note: "A Blok sıva ekibi sevkiyatı",
-      created_at: now,
-    },
-    {
-      id: 3,
-      type: "return",
-      material_id: 1,
-      material_name: "CEM I 42.5 Çimento (50 kg)",
-      material_unit: "Torba",
-      site_id: 1,
-      site_name: "Kadıköy Kentsel Dönüşüm Şantiyesi",
-      staff_id: 2,
-      staff_name: "Cihat Demir",
-      quantity: 20,
-      note: "Artan sağlam torbalar depoya iade",
-      created_at: now,
-    },
-  ];
-  const orders: Order[] = [
-    {
-      id: 1,
-      material_id: 3,
-      material_name: "20x20x40 Bims Blok",
-      material_unit: "Adet",
-      site_id: 2,
-      site_name: "Başakşehir Konut Projesi",
-      ordered_by_staff_id: 3,
-      ordered_by_name: "Harun Kaya",
-      quantity: 2000,
-      status: "Sipariş Verildi",
-      note: "3. kat duvar örme için acil",
-      created_at: now,
-    },
-    {
-      id: 2,
-      material_id: 6,
-      material_name: "C25 Hazır Beton Katkısı",
-      material_unit: "Litre",
-      site_id: null,
-      site_name: null,
-      ordered_by_staff_id: 1,
-      ordered_by_name: "Yaşar Yılmaz",
-      quantity: 120,
-      status: "Yolda",
-      note: "Merkez depo stok takviyesi",
-      created_at: now,
-    },
-  ];
-  return { sites, staff, materials, movements, orders, nextId: 100 };
+  return { sites: [], staff, materials: [], movements: [], orders: [], nextId: 10 };
 }
 
 const LEGACY_STAFF_MAP: Record<string, string> = {

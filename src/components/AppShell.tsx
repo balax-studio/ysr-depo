@@ -118,27 +118,14 @@ export default function AppShell({
             )}
           </div>
 
-          {/* Aktif Personel Seçici */}
+          {/* Aktif Personel (Giriş Yapan Kişiye Kilitli) */}
           <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="active-staff-select" className="text-xs text-[#9E9A93] font-medium">
+            <span className="text-xs text-[#9E9A93] font-medium hidden sm:inline">
               Aktif Personel:
-            </label>
-            <select
-              id="active-staff-select"
-              value={activeStaffId ?? ""}
-              onChange={(e) => {
-                const val = Number(e.target.value);
-                if (val) onSelectStaff(val);
-              }}
-              className="min-h-[44px] px-3 rounded-[4px] bg-[#26282C] text-white border border-[#4B4E54] text-sm font-medium focus:outline-none focus:border-[#D9531E]"
-            >
-              {staffList.length === 0 && <option value="">Personel Yok</option>}
-              {staffList.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.role})
-                </option>
-              ))}
-            </select>
+            </span>
+            <span className="min-h-[44px] px-3 rounded-[4px] bg-[#26282C] text-white border border-[#4B4E54] text-sm font-medium inline-flex items-center">
+              {activeStaff ? `${activeStaff.name} (${activeStaff.role})` : currentUser?.displayName || "Personel"}
+            </span>
             <button
               type="button"
               onClick={() => void syncFromCloud()}
@@ -147,7 +134,7 @@ export default function AppShell({
                   ? cloudState.error
                   : `Son bulut senkron: ${cloudState.lastSyncAt || "-"} (Yenilemek için tıkla)`
               }
-              className={`min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold transition-colors ${
+              className={`hidden sm:inline-flex items-center min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold transition-colors ${
                 cloudState.status === "online"
                   ? "bg-[#0F766E] border-[#14B8A6] text-white"
                   : cloudState.status === "error"
@@ -171,7 +158,7 @@ export default function AppShell({
                   ? `Otomatik senkron aktif (${syncState.folderName}) - Son: ${syncState.lastSyncAt || "-"}`
                   : "Tarihli klasöre otomatik yedekleme için klasör seç"
               }
-              className={`min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold transition-colors ${
+              className={`hidden sm:inline-flex items-center min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold transition-colors ${
                 syncState.connected
                   ? "bg-[#15803D] border-[#16A34A] text-white"
                   : "bg-[#26282C] hover:bg-[#32353B] border-[#4B4E54] text-[#EAE8E3]"
