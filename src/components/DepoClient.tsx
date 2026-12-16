@@ -50,6 +50,10 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
       setLoadError(null);
 
       setActiveStaffId((prev) => {
+        const matchedUser = data.staff.find(
+          (s: Staff) => s.name.toLowerCase() === currentUser.displayName.toLowerCase()
+        );
+        if (matchedUser) return matchedUser.id;
         if (prev && data.staff.some((s: Staff) => s.id === prev)) return prev;
         const saved =
           typeof window !== "undefined"

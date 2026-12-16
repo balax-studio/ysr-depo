@@ -8,10 +8,10 @@ export interface AuthUser {
 }
 
 const USERS: Record<string, { password: string; displayName: string }> = {
-  yasar: { password: "yasar", displayName: "Yaşar" },
-  cihat: { password: "cihat", displayName: "Cihat" },
-  harun: { password: "harun", displayName: "Harun" },
-  nurullah: { password: "nurullah", displayName: "Nurullah" },
+  yasar: { password: "yasar", displayName: "Yaşar Okudan" },
+  cihat: { password: "cihat", displayName: "Cihat Okudan" },
+  harun: { password: "harun", displayName: "Harun Efe" },
+  nurullah: { password: "nurullah", displayName: "Nurullah Canpolat" },
 };
 
 const STORE_KEY = "ysr_depo_store_v1";
@@ -38,10 +38,10 @@ function seedData(): StoreData {
     { id: 3, name: "Ataşehir Finans Merkezi Ek Blok", location: "Ataşehir / İstanbul", created_at: now },
   ];
   const staff: Staff[] = [
-    { id: 1, name: "Yaşar Yılmaz", role: "Depo Sorumlusu", phone: "0532 100 20 30", created_at: now },
-    { id: 2, name: "Cihat Demir", role: "Şantiye Şefi", phone: "0533 200 30 40", created_at: now },
-    { id: 3, name: "Harun Kaya", role: "Satın Alma", phone: "0534 300 40 50", created_at: now },
-    { id: 4, name: "Nurullah Şahin", role: "Saha Mühendisi", phone: "0535 400 50 60", created_at: now },
+    { id: 1, name: "Yaşar Okudan", role: "Depo Sorumlusu", phone: "0532 100 20 30", created_at: now },
+    { id: 2, name: "Cihat Okudan", role: "Şantiye Şefi", phone: "0533 200 30 40", created_at: now },
+    { id: 3, name: "Harun Efe", role: "Satın Alma", phone: "0534 300 40 50", created_at: now },
+    { id: 4, name: "Nurullah Canpolat", role: "Saha Mühendisi", phone: "0535 400 50 60", created_at: now },
   ];
   const materials: Material[] = [
     { id: 1, code: "CM-01", name: "CEM I 42.5 Çimento (50 kg)", unit: "Torba", stock: 240, min_stock: 100, is_critical: false, created_at: now },
