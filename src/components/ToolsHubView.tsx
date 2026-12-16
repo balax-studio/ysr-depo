@@ -12,6 +12,49 @@ import {
 import { normalizeTr } from "@/lib/excel-import";
 import type { Material, Site, Staff, Supplier, ToolAsset, ToolStatus } from "./types";
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function isOver30Days(tool: ToolAsset): boolean {
+  if (tool.status !== "Şantiyede" || !tool.updated_at) return false;
+  const ts = Date.parse(tool.updated_at.replace(" ", "T"));
+  if (Number.isNaN(ts)) return false;
+  return Date.now() - ts > 30 * 24 * 60 * 60 * 1000;
+}
+
+function printToolZimmet(t: ToolAsset) {
+  const win = window.open("", "_blank", "width=700,height=600");
+  if (!win) return;
+  win.document.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8" /><title>Zimmet Tutanağı #${t.id}</title>
+<style>body{font-family:Arial,sans-serif;padding:28px;color:#18191B}h2{border-bottom:2px solid #18191B;padding-bottom:8px}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border:1px solid #D6D3CD;padding:10px;text-align:left;font-size:13px}th{background:#F4F3F0;width:180px}.signs{display:flex;gap:24px;margin-top:48px}.sign{flex:1;border-top:1px solid #18191B;padding-top:8px;text-align:center;font-size:12px}</style></head>
+<body><h2>YSR DEPO — EL ALETİ ZİMMET TUTANAĞI</h2>
+<table>
+<tr><th>Tarih</th><td>${escapeHtml(t.updated_at)}</td></tr>
+<tr><th>Alet / Ekipman</th><td>${escapeHtml(t.name)}</td></tr>
+<tr><th>Seri / Demirbaş No</th><td>${escapeHtml(t.serial_no || "-")}</td></tr>
+<tr><th>Durum</th><td>${escapeHtml(t.status)}</td></tr>
+<tr><th>Şantiye / Konum</th><td>${escapeHtml(t.site_name || "Merkez Depo")}</td></tr>
+<tr><th>Zimmetli Personel</th><td>${escapeHtml(t.staff_name || "-")}</td></tr>
+<tr><th>Not</th><td>${escapeHtml(t.note || "-")}</td></tr>
+</table>
+<div class="signs"><div class="sign">Teslim Eden (Depo)</div><div class="sign">Teslim Alan (${escapeHtml(t.staff_name || "Personel")})</div></div>
+<script>window.onload=()=>window.print();</script></body></html>`);
+  win.document.close();
+}
+
+function normalizeWaPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("0")) return "90" + digits.slice(1);
+  if (digits.startsWith("90")) return digits;
+  return digits;
+}
+
 interface ToolsHubViewProps {
   tools: ToolAsset[];
   suppliers: Supplier[];
@@ -240,6 +283,11 @@ export default function ToolsHubView({
                           </span>
                         )}
                         {t.name}
+                        {isOver30Days(t) && (
+                          <span className="ml-2 px-1.5 py-0.5 rounded-[2px] bg-[#FEF3C7] text-[#B45309] border border-[#FCD34D] text-[10px] font-semibold">
+                            30+ Gün Sahada
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4">
                         <select
@@ -257,18 +305,35 @@ export default function ToolsHubView({
                       </td>
                       <td className="py-3 px-4 text-[#4B4E54]">{t.site_name || "Merkez Depo"}</td>
                       <td className="py-3 px-4 text-[#4B4E54]">{t.staff_name || "-"}</td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (!window.confirm(`"${t.name}" silinsin mi?`)) return;
-                            deleteTool(t.id);
-                            await onChanged();
-                          }}
-                          className="min-h-[38px] px-3 rounded-[4px] bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] text-xs font-semibold"
-                        >
-                          Sil
-                        </button>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => printToolZimmet(t)}
+                            className="min-h-[38px] px-2.5 rounded-[4px] bg-[#18191B] text-white text-xs font-semibold"
+                          >
+                            Zimmet Fişi
+                          </button>
+                          <a
+                            href={`https://wa.me/?text=${encodeURIComponent(`*YSR Depo Zimmet*\nAlet: ${t.name} (${t.serial_no || "-"})\nDurum: ${t.status}\nYer: ${t.site_name || "Merkez Depo"}\nZimmetli: ${t.staff_name || "-"}`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-h-[38px] px-2.5 rounded-[4px] bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC] text-xs font-semibold inline-flex items-center"
+                          >
+                            WhatsApp
+                          </a>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!window.confirm(`"${t.name}" silinsin mi?`)) return;
+                              deleteTool(t.id);
+                              await onChanged();
+                            }}
+                            className="min-h-[38px] px-3 rounded-[4px] bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] text-xs font-semibold"
+                          >
+                            Sil
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -389,18 +454,30 @@ export default function ToolsHubView({
                         )}
                       </td>
                       <td className="py-3 px-4 text-[#4B4E54]">{sup.category || "-"}</td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (!window.confirm(`"${sup.name}" silinsin mi?`)) return;
-                            deleteSupplier(sup.id);
-                            await onChanged();
-                          }}
-                          className="min-h-[38px] px-3 rounded-[4px] bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] text-xs font-semibold"
-                        >
-                          Sil
-                        </button>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          {sup.phone && (
+                            <a
+                              href={`https://wa.me/${normalizeWaPhone(sup.phone)}?text=${encodeURIComponent(`Merhaba ${sup.contact_name || sup.name}, YSR Depo'dan malzeme teklifi/siparişi hakkında yazıyorum.`)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="min-h-[38px] px-2.5 rounded-[4px] bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC] text-xs font-semibold inline-flex items-center"
+                            >
+                              WhatsApp
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!window.confirm(`"${sup.name}" silinsin mi?`)) return;
+                              deleteSupplier(sup.id);
+                              await onChanged();
+                            }}
+                            className="min-h-[38px] px-3 rounded-[4px] bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] text-xs font-semibold"
+                          >
+                            Sil
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -431,6 +508,26 @@ export default function ToolsHubView({
                 placeholder="Kod, marka veya malzeme ara..."
                 className="min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm sm:w-64"
               />
+              <button
+                type="button"
+                onClick={() => {
+                  const diffs = materials
+                    .filter((m) => counts[m.id] !== undefined && counts[m.id] !== "" && Number(counts[m.id]) !== m.stock)
+                    .map((m) => [m.code || `MLZ-${m.id}`, m.name, m.unit, m.stock, Number(counts[m.id]), Number(counts[m.id]) - m.stock].join(";"));
+                  if (diffs.length === 0) return;
+                  const csv = "\uFEFF" + ["Kod;Malzeme;Birim;Sistem;Fiili;Fark", ...diffs].join("\r\n");
+                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `ysr-sayim-fark-${new Date().toISOString().slice(0, 10)}.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="min-h-[44px] px-3 rounded-[4px] bg-white hover:bg-[#F4F3F0] text-[#18191B] border border-[#9E9A93] text-xs font-semibold"
+              >
+                Fark Raporu (CSV)
+              </button>
               <button
                 type="button"
                 onClick={async () => {

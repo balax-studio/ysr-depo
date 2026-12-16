@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import MaterialCombobox from "./MaterialCombobox";
-import { addOrder, deleteOrder, updateOrderStatus } from "@/lib/local-store";
+import { addOrder, deleteOrder, receivePartialOrder, updateOrderStatus } from "@/lib/local-store";
 import {
   Material,
   Order,
@@ -268,6 +268,11 @@ export default function OrdersView({
                     </td>
                     <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums whitespace-nowrap">
                       {ord.quantity} {ord.material_unit ?? ""}
+                      {(ord.delivered_quantity ?? 0) > 0 && (
+                        <div className="text-[10px] text-[#0F766E]">
+                          Teslim: {ord.delivered_quantity} / {ord.quantity}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-[#4B4E54]">
                       {ord.site_name ?? "Merkez Depo"}
@@ -299,16 +304,37 @@ export default function OrdersView({
                           ))}
                         </select>
                         {(ord.status === "Sipariş Verildi" || ord.status === "Yolda") && (
-                          <button
-                            type="button"
-                            disabled={updatingId === ord.id}
-                            onClick={() =>
-                              handleStatusChange(ord.id, "Teslim Alındı", true)
-                            }
-                            className="min-h-[44px] px-3 rounded-[4px] bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white text-xs font-semibold whitespace-nowrap"
-                          >
-                            Teslim Al &amp; Stoğa İşle
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              disabled={updatingId === ord.id}
+                              onClick={() =>
+                                handleStatusChange(ord.id, "Teslim Alındı", true)
+                              }
+                              className="min-h-[44px] px-3 rounded-[4px] bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white text-xs font-semibold whitespace-nowrap"
+                            >
+                              Teslim Al &amp; Stoğa İşle
+                            </button>
+                            <button
+                              type="button"
+                              disabled={updatingId === ord.id}
+                              onClick={async () => {
+                                const remaining = ord.quantity - (ord.delivered_quantity || 0);
+                                const raw = window.prompt(
+                                  `Kısmi teslim alınan miktarı girin (Kalan: ${remaining} ${ord.material_unit || ""}):`,
+                                  String(remaining)
+                                );
+                                if (!raw) return;
+                                const qty = Number(raw);
+                                if (!Number.isFinite(qty) || qty <= 0) return;
+                                receivePartialOrder(ord.id, qty);
+                                await onOrderChanged();
+                              }}
+                              className="min-h-[44px] px-3 rounded-[4px] bg-[#EAE8E3] hover:bg-[#D6D3CD] text-[#18191B] text-xs font-semibold whitespace-nowrap"
+                            >
+                              Kısmi Teslim
+                            </button>
+                          </>
                         )}
                         <button
                           type="button"

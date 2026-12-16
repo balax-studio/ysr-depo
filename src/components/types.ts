@@ -47,6 +47,7 @@ export interface Site {
   id: number;
   name: string;
   location: string;
+  archived?: boolean;
   created_at?: string;
 }
 
@@ -76,6 +77,7 @@ export interface Order {
   site_id: number | null;
   ordered_by_staff_id: number | null;
   quantity: number;
+  delivered_quantity?: number;
   status: OrderStatus;
   note: string;
   created_at: string;

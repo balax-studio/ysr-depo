@@ -422,10 +422,54 @@ export function deleteSite(id: number): void {
   saveStore(s);
 }
 
+export function toggleSiteArchived(id: number): void {
+  const s = loadStore();
+  const site = s.sites.find((x) => x.id === id);
+  if (!site) return;
+  site.archived = !site.archived;
+  saveStore(s);
+}
+
 export function deleteOrder(id: number): void {
   const s = loadStore();
   s.orders = s.orders.filter((o) => o.id !== id);
   saveStore(s);
+}
+
+export function receivePartialOrder(orderId: number, receivedQty: number): Order {
+  if (!Number.isFinite(receivedQty) || receivedQty <= 0) {
+    throw new Error("Teslim alınan miktar 0'dan büyük olmalıdır.");
+  }
+  const s = loadStore();
+  const order = s.orders.find((o) => o.id === orderId);
+  if (!order) throw new Error("Sipariş bulunamadı.");
+  const prevDelivered = order.delivered_quantity || 0;
+  const newDelivered = Number((prevDelivered + receivedQty).toFixed(4));
+  order.delivered_quantity = newDelivered;
+  order.status = newDelivered >= order.quantity ? "Teslim Alındı" : "Yolda";
+
+  const mat = s.materials.find((m) => m.id === order.material_id);
+  if (mat) {
+    mat.stock = Number((mat.stock + receivedQty).toFixed(4));
+    mat.is_critical = mat.min_stock > 0 && mat.stock <= mat.min_stock;
+    s.movements.unshift({
+      id: s.nextId++,
+      type: "in",
+      material_id: mat.id,
+      material_name: mat.name,
+      material_unit: mat.unit,
+      site_id: order.site_id,
+      site_name: order.site_name,
+      staff_id: order.ordered_by_staff_id,
+      staff_name: order.ordered_by_name,
+      requested_by: order.requested_by || "",
+      quantity: receivedQty,
+      note: `Sipariş #${order.id} kısmi teslim (${newDelivered}/${order.quantity})`,
+      created_at: nowIso(),
+    });
+  }
+  saveStore(s);
+  return order;
 }
 
 export function deleteStaff(id: number): void {

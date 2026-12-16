@@ -9,6 +9,7 @@ import {
   getSiteMaterialSummary,
   resetAllData,
   restoreStoreFromJson,
+  toggleSiteArchived,
 } from "@/lib/local-store";
 import {
   connectLocalFolder,
@@ -225,13 +226,30 @@ export default function SitesReportsView({
                 <div key={s.id} className="px-4 py-3.5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <div className="font-medium text-sm text-[#18191B]">{s.name}</div>
+                      <div className="font-medium text-sm text-[#18191B] flex items-center gap-2">
+                        <span>{s.name}</span>
+                        {s.archived && (
+                          <span className="px-1.5 py-0.5 rounded-[2px] bg-[#EAE8E3] text-[#4B4E54] text-[10px] font-semibold">
+                            Tamamlandı (Arşiv)
+                          </span>
+                        )}
+                      </div>
                       <div className="text-xs text-[#6E7178]">{s.location}</div>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-xs text-[#6E7178] tabular-nums">
                         ID #{s.id}
                       </span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          toggleSiteArchived(s.id);
+                          await onSiteCreated();
+                        }}
+                        className="min-h-[38px] px-3 rounded-[4px] bg-white hover:bg-[#F4F3F0] border border-[#D6D3CD] text-[#4B4E54] text-xs font-semibold"
+                      >
+                        {s.archived ? "Aktif Et" : "Arşivle"}
+                      </button>
                       <button
                         type="button"
                         onClick={() => setExpandedSiteId(isOpen ? null : s.id)}
