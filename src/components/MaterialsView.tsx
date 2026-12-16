@@ -5,10 +5,12 @@ import {
   addMaterial,
   applyMaterialImport,
   deleteMaterial,
+  updateMaterial,
   updateMaterialMinStock,
 } from "@/lib/local-store";
 import {
   downloadMaterialTemplateXlsx,
+  normalizeTr,
   parseMaterialExcel,
   type ImportPreviewRow,
 } from "@/lib/excel-import";
@@ -31,7 +33,11 @@ export default function MaterialsView({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [brandFilter, setBrandFilter] = useState("");
+  const [stockFilter, setStockFilter] = useState<"all" | "in_stock" | "critical">("all");
+  const [visibleLimit, setVisibleLimit] = useState(100);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [editStock, setEditStock] = useState<string>("");
   const [editMinStock, setEditMinStock] = useState<string>("");
   const [savingEdit, setSavingEdit] = useState(false);
   const [importRows, setImportRows] = useState<ImportPreviewRow[] | null>(null);
@@ -93,15 +99,22 @@ export default function MaterialsView({
   }
 
   async function handleSaveMinStock(m: Material) {
-    const val = Number(editMinStock);
-    if (Number.isNaN(val) || val < 0) {
-      setError("Kritik eşik 0 veya daha büyük olmalıdır.");
+    const newStock = Number(editStock);
+    const newMin = Number(editMinStock);
+    if (Number.isNaN(newStock) || newStock < 0 || Number.isNaN(newMin) || newMin < 0) {
+      setError("Stok ve kritik eşik 0 veya daha büyük olmalıdır.");
       return;
     }
     setSavingEdit(true);
     setError(null);
     try {
-      updateMaterialMinStock(m.id, val);
+      updateMaterial(m.id, {
+        code: m.code || `MLZ-${m.id}`,
+        name: m.name,
+        unit: m.unit,
+        stock: newStock,
+        min_stock: newMin,
+      });
       setEditingId(null);
       await onMaterialCreated();
     } catch (err) {
@@ -111,9 +124,23 @@ export default function MaterialsView({
     }
   }
 
-  const filtered = materials.filter((m) =>
-    m.name.toLowerCase().includes(search.trim().toLowerCase())
-  );
+  const brandCounts = materials.reduce<Record<string, number>>((acc, m) => {
+    const b = (m.brand || "").trim();
+    if (b) acc[b] = (acc[b] || 0) + 1;
+    return acc;
+  }, {});
+  const brands = Object.keys(brandCounts).sort((a, b) => a.localeCompare(b, "tr"));
+
+  const filtered = materials.filter((m) => {
+    if (brandFilter && (m.brand || "") !== brandFilter) return false;
+    if (stockFilter === "in_stock" && m.stock <= 0) return false;
+    if (stockFilter === "critical" && !m.is_critical) return false;
+    const tokens = normalizeTr(search).split(" ").filter(Boolean);
+    if (tokens.length === 0) return true;
+    const hay = normalizeTr(`${m.code || ""} ${m.brand || ""} ${m.name} ${m.unit}`);
+    return tokens.every((t) => hay.includes(t));
+  });
+  const visibleMaterials = filtered.slice(0, visibleLimit);
 
   return (
     <div className="space-y-6">
@@ -345,17 +372,79 @@ export default function MaterialsView({
 
       {/* Malzeme Listesi */}
       <section className="bg-white border border-[#D6D3CD] rounded-[6px] overflow-hidden">
-        <div className="p-4 bg-[#EAE8E3] border-b border-[#D6D3CD] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h3 className="font-display font-bold text-base text-[#18191B]">
-            Stok Listesi ({filtered.length})
-          </h3>
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Malzeme ara..."
-            className="min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B] sm:w-64 focus:outline-none focus:border-[#D9531E]"
-          />
+        <div className="p-4 bg-[#EAE8E3] border-b border-[#D6D3CD] space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h3 className="font-display font-bold text-base text-[#18191B]">
+              Stok Listesi ({filtered.length})
+            </h3>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setVisibleLimit(100);
+              }}
+              placeholder="Kod, marka veya malzeme ara..."
+              className="min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B] sm:w-72 focus:outline-none focus:border-[#D9531E]"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setBrandFilter("");
+                setVisibleLimit(100);
+              }}
+              className={`min-h-[34px] px-2.5 rounded-[4px] text-xs font-semibold border ${
+                brandFilter === ""
+                  ? "bg-[#18191B] text-white border-[#18191B]"
+                  : "bg-white text-[#4B4E54] border-[#D6D3CD]"
+              }`}
+            >
+              Tümü ({materials.length})
+            </button>
+            {brands.map((b) => (
+              <button
+                key={b}
+                type="button"
+                onClick={() => {
+                  setBrandFilter(b);
+                  setVisibleLimit(100);
+                }}
+                className={`min-h-[34px] px-2.5 rounded-[4px] text-xs font-semibold border ${
+                  brandFilter === b
+                    ? "bg-[#D9531E] text-white border-[#D9531E]"
+                    : "bg-white text-[#4B4E54] border-[#D6D3CD]"
+                }`}
+              >
+                {b} ({brandCounts[b]})
+              </button>
+            ))}
+            <span className="mx-1 text-[#9E9A93]">|</span>
+            {(
+              [
+                { id: "all", label: "Tüm Stoklar" },
+                { id: "in_stock", label: "Stokta Var (>0)" },
+                { id: "critical", label: "Kritik Stok" },
+              ] as const
+            ).map((sf) => (
+              <button
+                key={sf.id}
+                type="button"
+                onClick={() => {
+                  setStockFilter(sf.id);
+                  setVisibleLimit(100);
+                }}
+                className={`min-h-[34px] px-2.5 rounded-[4px] text-xs font-semibold border ${
+                  stockFilter === sf.id
+                    ? "bg-[#0F766E] text-white border-[#0F766E]"
+                    : "bg-white text-[#4B4E54] border-[#D6D3CD]"
+                }`}
+              >
+                {sf.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -378,7 +467,7 @@ export default function MaterialsView({
                   </td>
                 </tr>
               ) : (
-                filtered.map((m) => (
+                visibleMaterials.map((m) => (
                   <tr
                     key={m.id}
                     className={m.is_critical ? "bg-[#FEE2E2]/30" : "hover:bg-[#F4F3F0]/60"}
@@ -400,7 +489,52 @@ export default function MaterialsView({
                         m.is_critical ? "text-[#B91C1C]" : "text-[#18191B]"
                       }`}
                     >
-                      {m.stock}
+                      {editingId === m.id ? (
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={editStock}
+                          onChange={(e) => setEditStock(e.target.value)}
+                          className="w-24 min-h-[44px] px-2 rounded-[4px] bg-white border border-[#D9531E] text-right font-mono text-sm text-[#18191B]"
+                        />
+                      ) : (
+                        <div className="inline-flex items-center gap-1.5">
+                          <span>{m.stock}</span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              updateMaterial(m.id, {
+                                code: m.code || `MLZ-${m.id}`,
+                                name: m.name,
+                                unit: m.unit,
+                                stock: Math.max(0, m.stock - 1),
+                                min_stock: m.min_stock,
+                              });
+                              await onMaterialCreated();
+                            }}
+                            className="w-7 h-7 rounded-[4px] bg-[#EAE8E3] hover:bg-[#D6D3CD] text-xs font-bold text-[#18191B]"
+                          >
+                            -1
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              updateMaterial(m.id, {
+                                code: m.code || `MLZ-${m.id}`,
+                                name: m.name,
+                                unit: m.unit,
+                                stock: m.stock + 1,
+                                min_stock: m.min_stock,
+                              });
+                              await onMaterialCreated();
+                            }}
+                            className="w-7 h-7 rounded-[4px] bg-[#EAE8E3] hover:bg-[#D6D3CD] text-xs font-bold text-[#18191B]"
+                          >
+                            +1
+                          </button>
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums text-[#6E7178]">
                       {editingId === m.id ? (
@@ -443,11 +577,12 @@ export default function MaterialsView({
                             type="button"
                             onClick={() => {
                               setEditingId(m.id);
+                              setEditStock(String(m.stock));
                               setEditMinStock(String(m.min_stock));
                             }}
                             className="min-h-[38px] px-3 rounded-[4px] bg-[#EAE8E3] hover:bg-[#D6D3CD] text-[#18191B] text-xs font-semibold"
                           >
-                            Eşik Düzenle
+                            Düzenle
                           </button>
                         )}
                         <button
@@ -469,6 +604,20 @@ export default function MaterialsView({
             </tbody>
           </table>
         </div>
+        {filtered.length > visibleLimit && (
+          <div className="p-4 border-t border-[#D6D3CD] bg-[#F4F3F0] flex items-center justify-between">
+            <span className="text-xs text-[#6E7178]">
+              {visibleMaterials.length} / {filtered.length} malzeme gösteriliyor
+            </span>
+            <button
+              type="button"
+              onClick={() => setVisibleLimit((v) => v + 200)}
+              className="min-h-[40px] px-4 rounded-[4px] bg-[#18191B] hover:bg-[#2E3035] text-white text-xs font-semibold"
+            >
+              Daha Fazla Göster (+200)
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );

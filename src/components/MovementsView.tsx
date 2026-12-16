@@ -612,6 +612,16 @@ export default function MovementsView({
                     className="w-24 min-h-[44px] px-2.5 rounded-[4px] bg-white border border-[#9E9A93] text-sm font-mono tabular-nums text-[#18191B] focus:outline-none focus:border-[#D9531E]"
                     required
                   />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cur = Number(row.quantity || 0);
+                      updateRow(row.key, "quantity", String(Math.max(0, (Number.isFinite(cur) ? cur : 0) - 1)));
+                    }}
+                    className="min-h-[38px] px-2 rounded-[4px] bg-white hover:bg-[#EAE8E3] border border-[#9E9A93] text-xs font-mono font-semibold text-[#18191B]"
+                  >
+                    -1
+                  </button>
                   {[1, 5, 10, 50].map((inc) => (
                     <button
                       key={inc}
@@ -625,13 +635,38 @@ export default function MovementsView({
                       +{inc}
                     </button>
                   ))}
+                  {(() => {
+                    const mat = materials.find((m) => String(m.id) === String(row.material_id));
+                    const qty = Number(row.quantity || 0);
+                    if (!mat || !qty) return null;
+                    const nextStock = type === "out" ? mat.stock - qty : type === "transfer" ? mat.stock : mat.stock + qty;
+                    const bad = type === "out" && nextStock < 0;
+                    return (
+                      <span className={`text-[11px] font-mono ${bad ? "text-[#B91C1C] font-bold" : "text-[#4B4E54]"}`}>
+                        {mat.stock} → {nextStock}
+                      </span>
+                    );
+                  })()}
                 </div>
-                <div className="sm:col-span-1 flex justify-end">
+                <div className="sm:col-span-1 flex justify-end gap-1">
+                  <button
+                    type="button"
+                    title="Satırı çoğalt"
+                    onClick={() =>
+                      setRows((prev) => [
+                        ...prev,
+                        { key: Date.now() + Math.random(), material_id: row.material_id, quantity: row.quantity },
+                      ])
+                    }
+                    className="min-h-[44px] px-2 rounded-[4px] bg-white hover:bg-[#EAE8E3] text-[#18191B] border border-[#D6D3CD] text-xs font-semibold"
+                  >
+                    +
+                  </button>
                   <button
                     type="button"
                     onClick={() => removeRow(row.key)}
                     disabled={rows.length === 1}
-                    className="w-full min-h-[44px] px-3 rounded-[4px] bg-white hover:bg-[#FEE2E2] disabled:opacity-40 text-[#B91C1C] border border-[#D6D3CD] text-xs font-semibold"
+                    className="min-h-[44px] px-2.5 rounded-[4px] bg-white hover:bg-[#FEE2E2] disabled:opacity-40 text-[#B91C1C] border border-[#D6D3CD] text-xs font-semibold"
                   >
                     Sil
                   </button>

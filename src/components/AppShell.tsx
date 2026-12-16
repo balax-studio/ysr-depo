@@ -59,11 +59,22 @@ export default function AppShell({
   useEffect(() => {
     const unsub1 = subscribeSyncState(setSyncState);
     const unsub2 = subscribeCloudState(setCloudState);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && e.key >= "1" && e.key <= "5") {
+        const idx = Number(e.key) - 1;
+        if (TABS[idx]) {
+          e.preventDefault();
+          onTabChange(TABS[idx].id);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
     return () => {
       unsub1();
       unsub2();
+      window.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [onTabChange]);
 
   const activeStaff = staffList.find((s) => s.id === activeStaffId) ?? null;
 
@@ -253,7 +264,7 @@ export default function AppShell({
 
       {/* Navigation Tabs */}
       <nav className="bg-white border-b border-[#D6D3CD] sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-2 sm:px-6 flex items-center gap-1 overflow-x-auto">
+        <div className="max-w-7xl mx-auto px-2 sm:px-6 flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -291,9 +302,38 @@ export default function AppShell({
       )}
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-20 sm:pb-6">
         {children}
       </main>
+
+      {/* Mobile Bottom Nav */}
+      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-[#18191B] border-t border-[#2E3035] grid grid-cols-5">
+        {TABS.map((tab) => {
+          const isActive = activeTab === tab.id;
+          const shortLabel =
+            tab.id === "dashboard"
+              ? "Özet"
+              : tab.id === "movements"
+              ? "Hareket"
+              : tab.id === "orders"
+              ? "Sipariş"
+              : tab.id === "materials"
+              ? "Stok"
+              : "Şantiye";
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onTabChange(tab.id)}
+              className={`min-h-[52px] px-1 text-[11px] font-semibold flex flex-col items-center justify-center ${
+                isActive ? "text-[#D9531E] bg-[#26282C]" : "text-[#EAE8E3]"
+              }`}
+            >
+              {shortLabel}
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }
