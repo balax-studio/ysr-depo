@@ -41,6 +41,7 @@ export interface Movement {
   material_unit?: string;
   site_name?: string | null;
   staff_name?: string | null;
+  requested_by?: string;
 }
 
 export type OrderStatus = "Sipariş Verildi" | "Yolda" | "Teslim Alındı" | "İptal";
@@ -58,6 +59,7 @@ export interface Order {
   material_unit?: string;
   site_name?: string | null;
   ordered_by_name?: string | null;
+  requested_by?: string;
 }
 
 export const MOVEMENT_LABELS: Record<MovementType, string> = {

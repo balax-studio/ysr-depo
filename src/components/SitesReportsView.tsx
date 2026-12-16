@@ -6,6 +6,7 @@ import {
   deleteSite,
   downloadMovementsCsv,
   getExportPayload,
+  getSiteMaterialSummary,
   resetAllData,
   restoreStoreFromJson,
 } from "@/lib/local-store";
@@ -31,6 +32,7 @@ export default function SitesReportsView({
   const [location, setLocation] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [expandedSiteId, setExpandedSiteId] = useState<number | null>(null);
   const [syncState, setSyncState] = useState<SyncState>(() => getSyncState());
   const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
 
@@ -216,33 +218,73 @@ export default function SitesReportsView({
           <div className="p-6 text-sm text-[#6E7178]">Henüz şantiye kaydı yok.</div>
         ) : (
           <div className="divide-y divide-[#D6D3CD]">
-            {sites.map((s) => (
-              <div
-                key={s.id}
-                className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-              >
-                <div>
-                  <div className="font-medium text-sm text-[#18191B]">{s.name}</div>
-                  <div className="text-xs text-[#6E7178]">{s.location}</div>
+            {sites.map((s) => {
+              const isOpen = expandedSiteId === s.id;
+              const summary = isOpen ? getSiteMaterialSummary(s.id) : [];
+              return (
+                <div key={s.id} className="px-4 py-3.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <div className="font-medium text-sm text-[#18191B]">{s.name}</div>
+                      <div className="text-xs text-[#6E7178]">{s.location}</div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs text-[#6E7178] tabular-nums">
+                        ID #{s.id}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedSiteId(isOpen ? null : s.id)}
+                        className="min-h-[38px] px-3 rounded-[4px] bg-[#EAE8E3] hover:bg-[#D6D3CD] text-[#18191B] text-xs font-semibold"
+                      >
+                        {isOpen ? "Özeti Gizle" : "Malzeme Özeti"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!window.confirm(`"${s.name}" şantiyesini silmek istediğinize emin misiniz?`)) return;
+                          deleteSite(s.id);
+                          await onSiteCreated();
+                        }}
+                        className="min-h-[38px] px-3 rounded-[4px] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] text-xs font-semibold"
+                      >
+                        Sil
+                      </button>
+                    </div>
+                  </div>
+                  {isOpen && (
+                    <div className="mt-3 border border-[#D6D3CD] rounded-[4px] overflow-x-auto bg-[#F4F3F0]">
+                      {summary.length === 0 ? (
+                        <div className="p-3 text-xs text-[#6E7178]">
+                          Bu şantiyeye henüz malzeme çıkışı veya iadesi yapılmamış.
+                        </div>
+                      ) : (
+                        <table className="w-full text-left border-collapse text-xs">
+                          <thead>
+                            <tr className="border-b border-[#D6D3CD] bg-[#EAE8E3] text-[#4B4E54] uppercase">
+                              <th className="py-2 px-3">Malzeme</th>
+                              <th className="py-2 px-3 text-right">Toplam Giden</th>
+                              <th className="py-2 px-3 text-right">İade</th>
+                              <th className="py-2 px-3 text-right">Sahada Net Kalan</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#D6D3CD] bg-white">
+                            {summary.map((row) => (
+                              <tr key={row.material_id}>
+                                <td className="py-2 px-3 font-medium">{row.material_name}</td>
+                                <td className="py-2 px-3 text-right font-mono">{row.total_out} {row.material_unit}</td>
+                                <td className="py-2 px-3 text-right font-mono text-[#B45309]">{row.total_return} {row.material_unit}</td>
+                                <td className="py-2 px-3 text-right font-mono font-bold text-[#18191B]">{row.net_remaining} {row.material_unit}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs text-[#6E7178] tabular-nums">
-                    ID #{s.id}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (!window.confirm(`"${s.name}" şantiyesini silmek istediğinize emin misiniz?`)) return;
-                      deleteSite(s.id);
-                      await onSiteCreated();
-                    }}
-                    className="min-h-[38px] px-3 rounded-[4px] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] text-xs font-semibold"
-                  >
-                    Sil
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

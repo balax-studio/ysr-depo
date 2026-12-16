@@ -365,11 +365,17 @@ export function addMovementsBatch(input: {
   type: "in" | "out" | "return";
   site_id: number | null;
   staff_id: number | null;
+  requested_by?: string;
   note: string | null;
   items: { material_id: number; quantity: number }[];
 }): Movement[] {
   const s = loadStore();
   if (!input.items.length) throw new Error("En az bir malzeme satırı eklemelisiniz.");
+  for (const item of input.items) {
+    if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
+      throw new Error("Miktar 0'dan büyük geçerli bir sayı olmalıdır.");
+    }
+  }
 
   // Check stock first for 'out'
   if (input.type === "out") {
@@ -408,6 +414,7 @@ export function addMovementsBatch(input: {
       site_name: site ? site.name : null,
       staff_id: staff ? staff.id : null,
       staff_name: staff ? staff.name : null,
+      requested_by: input.requested_by?.trim() || "",
       quantity: item.quantity,
       note: input.note?.trim() || "",
       created_at: nowIso(),
@@ -418,6 +425,125 @@ export function addMovementsBatch(input: {
 
   saveStore(s);
   return created;
+}
+
+export function transferBetweenSites(input: {
+  from_site_id: number;
+  to_site_id: number;
+  staff_id: number | null;
+  requested_by?: string;
+  note: string | null;
+  items: { material_id: number; quantity: number }[];
+}): Movement[] {
+  if (!input.from_site_id || !input.to_site_id) {
+    throw new Error("Kaynak ve hedef şantiye seçilmelidir.");
+  }
+  if (input.from_site_id === input.to_site_id) {
+    throw new Error("Kaynak ve hedef şantiye aynı olamaz.");
+  }
+  if (!input.items.length) throw new Error("En az bir malzeme satırı eklemelisiniz.");
+  for (const item of input.items) {
+    if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
+      throw new Error("Transfer miktarı 0'dan büyük olmalıdır.");
+    }
+  }
+
+  const s = loadStore();
+  const fromSite = s.sites.find((x) => x.id === input.from_site_id);
+  const toSite = s.sites.find((x) => x.id === input.to_site_id);
+  if (!fromSite || !toSite) throw new Error("Şantiye bulunamadı.");
+  const staff = input.staff_id ? s.staff.find((x) => x.id === input.staff_id) : null;
+  const created: Movement[] = [];
+
+  for (const item of input.items) {
+    const mat = s.materials.find((m) => m.id === item.material_id);
+    if (!mat) throw new Error("Malzeme bulunamadı.");
+    const baseNote = input.note?.trim() ? ` (${input.note.trim()})` : "";
+    const mvReturn: Movement = {
+      id: s.nextId++,
+      type: "return",
+      material_id: mat.id,
+      material_name: mat.name,
+      material_unit: mat.unit,
+      site_id: fromSite.id,
+      site_name: fromSite.name,
+      staff_id: staff ? staff.id : null,
+      staff_name: staff ? staff.name : null,
+      requested_by: input.requested_by?.trim() || "",
+      quantity: item.quantity,
+      note: `Transfer → ${toSite.name}${baseNote}`,
+      created_at: nowIso(),
+    };
+    const mvOut: Movement = {
+      id: s.nextId++,
+      type: "out",
+      material_id: mat.id,
+      material_name: mat.name,
+      material_unit: mat.unit,
+      site_id: toSite.id,
+      site_name: toSite.name,
+      staff_id: staff ? staff.id : null,
+      staff_name: staff ? staff.name : null,
+      requested_by: input.requested_by?.trim() || "",
+      quantity: item.quantity,
+      note: `Transfer ← ${fromSite.name}${baseNote}`,
+      created_at: nowIso(),
+    };
+    s.movements.unshift(mvOut, mvReturn);
+    created.push(mvReturn, mvOut);
+  }
+  saveStore(s);
+  return created;
+}
+
+export interface SiteMaterialSummaryRow {
+  material_id: number;
+  material_name: string;
+  material_unit: string;
+  total_out: number;
+  total_return: number;
+  net_remaining: number;
+}
+
+export function getSiteMaterialSummary(siteId: number): SiteMaterialSummaryRow[] {
+  const s = loadStore();
+  const map = new Map<number, SiteMaterialSummaryRow>();
+  for (const mv of s.movements) {
+    if (mv.site_id !== siteId) continue;
+    if (mv.type !== "out" && mv.type !== "return") continue;
+    const existing = map.get(mv.material_id) || {
+      material_id: mv.material_id,
+      material_name: mv.material_name || `#${mv.material_id}`,
+      material_unit: mv.material_unit || "",
+      total_out: 0,
+      total_return: 0,
+      net_remaining: 0,
+    };
+    if (mv.type === "out") existing.total_out += mv.quantity;
+    else existing.total_return += mv.quantity;
+    existing.net_remaining = Number((existing.total_out - existing.total_return).toFixed(4));
+    map.set(mv.material_id, existing);
+  }
+  return Array.from(map.values()).sort((a, b) => b.net_remaining - a.net_remaining);
+}
+
+export function createQuickOrderFromCritical(
+  materialId: number,
+  staffId: number | null,
+  requestedBy?: string
+): Order {
+  const s = loadStore();
+  const mat = s.materials.find((m) => m.id === materialId);
+  if (!mat) throw new Error("Malzeme bulunamadı.");
+  const qty = Math.max(1, Math.ceil(mat.min_stock * 2 - mat.stock));
+  return addOrder({
+    material_id: mat.id,
+    site_id: null,
+    ordered_by_staff_id: staffId,
+    requested_by: requestedBy || "Kritik Stok Uyarısı",
+    quantity: qty,
+    note: `Kritik stok takviyesi (Mevcut: ${mat.stock}, Eşik: ${mat.min_stock})`,
+  });
 }
 
 export function deleteMovement(id: number): void {
@@ -444,9 +570,13 @@ export function addOrder(input: {
   material_id: number;
   site_id: number | null;
   ordered_by_staff_id: number | null;
+  requested_by?: string;
   quantity: number;
   note: string | null;
 }): Order {
+  if (!Number.isFinite(input.quantity) || input.quantity <= 0) {
+    throw new Error("Sipariş miktarı 0'dan büyük olmalıdır.");
+  }
   const s = loadStore();
   const mat = s.materials.find((m) => m.id === input.material_id);
   if (!mat) throw new Error("Malzeme bulunamadı.");
@@ -462,6 +592,7 @@ export function addOrder(input: {
     site_name: site ? site.name : null,
     ordered_by_staff_id: staff ? staff.id : null,
     ordered_by_name: staff ? staff.name : null,
+    requested_by: input.requested_by?.trim() || "",
     quantity: input.quantity,
     status: "Sipariş Verildi",
     note: input.note?.trim() || "",
@@ -508,11 +639,14 @@ export function buildMovementsCsv(rows: Movement[]): string {
     t === "in" ? "Giriş" : t === "out" ? "Şantiyeye Çıkış" : "Şantiyeden İade";
 
   const escape = (v: string | number | null | undefined) => {
-    const str = String(v ?? "");
+    let str = String(v ?? "");
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
     return `"${str.replace(/"/g, '""')}"`;
   };
 
-  const header = ["ID", "Tarih", "İşlem Tipi", "Malzeme", "Miktar", "Birim", "Şantiye", "Personel", "Not"].join(";");
+  const header = ["ID", "Tarih", "İşlem Tipi", "Malzeme", "Miktar", "Birim", "Şantiye", "İşlemi Yapan", "İsteyen Kişi", "Not"].join(";");
   const lines = rows.map((r) =>
     [
       r.id,
@@ -523,6 +657,7 @@ export function buildMovementsCsv(rows: Movement[]): string {
       r.material_unit,
       r.site_name || "Merkez Depo",
       r.staff_name || "-",
+      r.requested_by || "-",
       r.note || "",
     ]
       .map(escape)

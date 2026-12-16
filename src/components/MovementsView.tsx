@@ -1,7 +1,90 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { addMaterial, addMovementsBatch, deleteMovement } from "@/lib/local-store";
+import {
+  addMaterial,
+  addMovementsBatch,
+  deleteMovement,
+  transferBetweenSites,
+} from "@/lib/local-store";
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildWhatsAppText(mv: Movement): string {
+  const tip =
+    mv.type === "in"
+      ? "Depo Girişi"
+      : mv.type === "out"
+      ? "Şantiyeye Çıkış"
+      : "Şantiyeden İade";
+  const parts = [
+    `*YSR Depo — ${tip}*`,
+    `Malzeme: ${mv.material_name || "-"} (${mv.quantity} ${mv.material_unit || ""})`,
+    `Yer: ${mv.site_name || "Merkez Depo"}`,
+    `İşlemi Yapan: ${mv.staff_name || "-"}`,
+  ];
+  if (mv.requested_by) parts.push(`İsteyen: ${mv.requested_by}`);
+  if (mv.note) parts.push(`Not: ${mv.note}`);
+  parts.push(`Tarih: ${mv.created_at}`);
+  return parts.join("\n");
+}
+
+function printMovementReceipt(mv: Movement) {
+  const win = window.open("", "_blank", "width=720,height=640");
+  if (!win) return;
+  const tip =
+    mv.type === "in"
+      ? "DEPO GİRİŞ FİŞİ"
+      : mv.type === "out"
+      ? "ŞANTİYE SEVK / ÇIKIŞ FİŞİ"
+      : "ŞANTİYE İADE FİŞİ";
+  win.document.write(`<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<title>YSR Depo Fiş #${mv.id}</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 28px; color: #18191B; }
+  .head { border-bottom: 2px solid #18191B; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
+  .brand { font-weight: 800; font-size: 20px; }
+  .badge { background: #D9531E; color: #fff; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+  th, td { border: 1px solid #D6D3CD; padding: 10px; text-align: left; font-size: 13px; }
+  th { background: #F4F3F0; width: 180px; }
+  .signs { display: flex; justify-content: space-between; margin-top: 48px; gap: 24px; }
+  .sign-box { flex: 1; border-top: 1px solid #18191B; padding-top: 8px; font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="brand">YSR DEPO — ${escapeHtml(tip)}</div>
+    <div class="badge">FİŞ #${mv.id}</div>
+  </div>
+  <table>
+    <tr><th>Tarih</th><td>${escapeHtml(mv.created_at)}</td></tr>
+    <tr><th>Malzeme</th><td>${escapeHtml(mv.material_name || "-")}</td></tr>
+    <tr><th>Miktar</th><td><strong>${mv.quantity} ${escapeHtml(mv.material_unit || "")}</strong></td></tr>
+    <tr><th>Şantiye / Hedef</th><td>${escapeHtml(mv.site_name || "Merkez Depo")}</td></tr>
+    <tr><th>İşlemi Yapan</th><td>${escapeHtml(mv.staff_name || "-")}</td></tr>
+    <tr><th>Malzemeyi İsteyen</th><td>${escapeHtml(mv.requested_by || "-")}</td></tr>
+    <tr><th>Not</th><td>${escapeHtml(mv.note || "-")}</td></tr>
+  </table>
+  <div class="signs">
+    <div class="sign-box">Teslim Eden<br/><br/>${escapeHtml(mv.staff_name || "")}</div>
+    <div class="sign-box">İsteyen / Teslim Alan<br/><br/>${escapeHtml(mv.requested_by || "")}</div>
+  </div>
+  <script>window.onload = () => { window.print(); };</script>
+</body>
+</html>`);
+  win.document.close();
+}
 import {
   Material,
   Movement,
@@ -41,7 +124,11 @@ export default function MovementsView({
   activeStaffId,
   onMovementCreated,
 }: MovementsViewProps) {
-  const [type, setType] = useState<MovementType>("out");
+  const [type, setType] = useState<MovementType | "transfer">("out");
+  const [fromSiteId, setFromSiteId] = useState<string>(
+    sites.length > 0 ? String(sites[0].id) : ""
+  );
+  const [requestedBy, setRequestedBy] = useState<string>("");
   const [siteId, setSiteId] = useState<string>("");
   const [staffId, setStaffId] = useState<string>(activeStaffId ? String(activeStaffId) : "");
   const [note, setNote] = useState<string>("");
@@ -154,13 +241,25 @@ export default function MovementsView({
 
     setSubmitting(true);
     try {
-      addMovementsBatch({
-        type,
-        site_id: siteId ? Number(siteId) : null,
-        staff_id: staffId ? Number(staffId) : activeStaffId,
-        note: note.trim(),
-        items,
-      });
+      if (type === "transfer") {
+        transferBetweenSites({
+          from_site_id: Number(fromSiteId),
+          to_site_id: Number(siteId),
+          staff_id: staffId ? Number(staffId) : activeStaffId,
+          requested_by: requestedBy.trim(),
+          note: note.trim(),
+          items,
+        });
+      } else {
+        addMovementsBatch({
+          type,
+          site_id: siteId ? Number(siteId) : null,
+          staff_id: staffId ? Number(staffId) : activeStaffId,
+          requested_by: requestedBy.trim(),
+          note: note.trim(),
+          items,
+        });
+      }
       setRows([
         {
           key: Date.now(),
@@ -168,8 +267,9 @@ export default function MovementsView({
           quantity: "",
         },
       ]);
+      setRequestedBy("");
       setNote("");
-      setSuccessMsg(`${items.length} kalem hareket başarıyla kaydedildi.`);
+      setSuccessMsg(`${items.length} kalem ${type === "transfer" ? "transfer" : "hareket"} başarıyla kaydedildi.`);
       await onMovementCreated();
     } catch (err) {
       setError((err as Error).message);
@@ -310,12 +410,13 @@ export default function MovementsView({
             <label className="block text-xs font-semibold uppercase tracking-wider text-[#4B4E54] mb-2">
               İşlem Tipi
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {(
                 [
                   { id: "in", label: "Giriş" },
                   { id: "out", label: "Şantiyeye Çıkış" },
                   { id: "return", label: "Şantiyeden İade" },
+                  { id: "transfer", label: "Şantiyeler Arası Transfer" },
                 ] as const
               ).map((opt) => {
                 const active = type === opt.id;
@@ -337,11 +438,29 @@ export default function MovementsView({
             </div>
           </div>
 
-          {/* Site, Staff, Note */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Site, Staff, RequestedBy, Note */}
+          {type === "transfer" && (
             <div>
               <label className="block text-xs font-semibold text-[#4B4E54] mb-1">
-                Şantiye / Hedef
+                Kaynak Şantiye (Nereden)
+              </label>
+              <select
+                value={fromSiteId}
+                onChange={(e) => setFromSiteId(e.target.value)}
+                className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B]"
+              >
+                {sites.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#4B4E54] mb-1">
+                {type === "transfer" ? "Hedef Şantiye (Nereye)" : "Şantiye / Hedef"}
               </label>
               <select
                 value={siteId}
@@ -373,6 +492,19 @@ export default function MovementsView({
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#4B4E54] mb-1">
+                Malzemeyi İsteyen Kişi
+              </label>
+              <input
+                type="text"
+                value={requestedBy}
+                onChange={(e) => setRequestedBy(e.target.value)}
+                placeholder="Örn: Ahmet Usta / Cihat"
+                className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B] focus:outline-none focus:border-[#D9531E]"
+              />
             </div>
 
             <div>
@@ -540,7 +672,8 @@ export default function MovementsView({
                 <th className="py-3 px-4">Malzeme</th>
                 <th className="py-3 px-4 text-right">Miktar</th>
                 <th className="py-3 px-4">Şantiye</th>
-                <th className="py-3 px-4">Personel</th>
+                <th className="py-3 px-4">İşlemi Yapan</th>
+                <th className="py-3 px-4">İsteyen</th>
                 <th className="py-3 px-4">Not</th>
                 <th className="py-3 px-4">Tarih</th>
                 <th className="py-3 px-4 text-right">İşlem</th>
@@ -576,6 +709,7 @@ export default function MovementsView({
                       {mv.site_name ?? "Ana Depo"}
                     </td>
                     <td className="py-3 px-4 text-[#4B4E54]">{mv.staff_name ?? "-"}</td>
+                    <td className="py-3 px-4 text-[#4B4E54]">{mv.requested_by || "-"}</td>
                     <td className="py-3 px-4 text-[#6E7178] max-w-[200px] truncate">
                       {mv.note || "-"}
                     </td>
@@ -583,14 +717,41 @@ export default function MovementsView({
                       {formatDateTime(mv.created_at)}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        disabled={deletingId === mv.id}
-                        onClick={() => handleDeleteMovement(mv.id)}
-                        className="min-h-[44px] px-3 rounded-[4px] bg-white hover:bg-[#FEE2E2] disabled:opacity-50 text-[#B91C1C] border border-[#FCA5A5] text-xs font-semibold"
-                      >
-                        {deletingId === mv.id ? "..." : "Geri Al / Sil"}
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <a
+                          href={`https://wa.me/?text=${encodeURIComponent(buildWhatsAppText(mv))}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[38px] px-2.5 rounded-[4px] bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#15803D] border border-[#86EFAC] text-xs font-semibold inline-flex items-center"
+                        >
+                          WhatsApp
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(buildWhatsAppText(mv));
+                            setSuccessMsg("Sevkiyat özeti panoya kopyalandı.");
+                          }}
+                          className="min-h-[38px] px-2.5 rounded-[4px] bg-[#EAE8E3] hover:bg-[#D6D3CD] text-[#18191B] text-xs font-semibold"
+                        >
+                          Kopyala
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => printMovementReceipt(mv)}
+                          className="min-h-[38px] px-2.5 rounded-[4px] bg-[#18191B] hover:bg-[#2E3035] text-white text-xs font-semibold"
+                        >
+                          Fiş Yazdır
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingId === mv.id}
+                          onClick={() => handleDeleteMovement(mv.id)}
+                          className="min-h-[38px] px-2.5 rounded-[4px] bg-white hover:bg-[#FEE2E2] disabled:opacity-50 text-[#B91C1C] border border-[#FCA5A5] text-xs font-semibold"
+                        >
+                          {deletingId === mv.id ? "..." : "Geri Al / Sil"}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
