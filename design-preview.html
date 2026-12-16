@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YSR Depo — Endüstriyel Aydınlık & Net</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #F4F3F0;
+      --bg-surface: #FFFFFF;
+      --bg-surface-alt: #EAE8E3;
+      --bg-dark: #18191B;
+      --border-subtle: #D6D3CD;
+      --border-strong: #9E9A93;
+      --text-primary: #18191B;
+      --text-secondary: #4B4E54;
+      --text-muted: #6E7178;
+      --accent-primary: #D9531E;
+      --accent-hover: #B84214;
+      --accent-subtle: #FCECE5;
+
+      --giris-fg: #0F766E; --giris-bg: #CCFBF1; --giris-bd: #5EEAD4;
+      --cikis-fg: #1D4ED8; --cikis-bg: #DBEAFE; --cikis-bd: #93C5FD;
+      --iade-fg: #B45309; --iade-bg: #FEF3C7; --iade-bd: #FCD34D;
+      --kritik-fg: #B91C1C; --kritik-bg: #FEE2E2; --kritik-bd: #FCA5A5;
+
+      --font-display: 'Space Grotesk', system-ui, sans-serif;
+      --font-sans: 'Inter', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      padding: 24px 16px 64px;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; }
+
+    header {
+      background: var(--bg-dark);
+      color: #FFFFFF;
+      padding: 20px 24px;
+      border-radius: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 36px; height: 36px; background: var(--accent-primary);
+      border-radius: 4px; display: grid; place-items: center;
+      font-family: var(--font-display); font-weight: 700; font-size: 18px; color: #fff;
+    }
+    h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
+    .subtitle { font-size: 13px; color: #A1A5AE; font-family: var(--font-mono); }
+
+    .section-title {
+      font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-secondary); margin-bottom: 12px; font-weight: 700;
+    }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 16px;
+    }
+
+    .kpi-label { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
+    .kpi-val {
+      font-family: var(--font-mono); font-size: 28px; font-weight: 700;
+      font-variant-numeric: tabular-nums; margin-top: 4px;
+    }
+
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .swatch {
+      flex: 1 1 140px; background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: 6px; overflow: hidden;
+    }
+    .swatch-color { height: 56px; border-bottom: 1px solid var(--border-subtle); }
+    .swatch-info { padding: 10px 12px; font-size: 12px; }
+    .swatch-name { font-weight: 600; color: var(--text-primary); }
+    .swatch-hex { font-family: var(--font-mono); color: var(--text-muted); }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn {
+      min-height: 44px; min-width: 44px; padding: 0 18px;
+      border-radius: 4px; font-family: var(--font-sans); font-size: 14px; font-weight: 600;
+      cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary { background: var(--accent-primary); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-strong); }
+    .btn-secondary:hover { background: var(--bg-surface-alt); }
+
+    .input {
+      min-height: 44px; padding: 0 14px; border-radius: 4px;
+      border: 1px solid var(--border-strong); background: var(--bg-surface);
+      font-family: var(--font-sans); font-size: 15px; color: var(--text-primary); min-width: 240px;
+    }
+    .input:focus { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+
+    .badge {
+      display: inline-flex; align-items: center; padding: 3px 8px;
+      border-radius: 2px; font-size: 12px; font-weight: 700;
+      font-family: var(--font-mono); text-transform: uppercase; border: 1px solid;
+    }
+    .badge-giris { color: var(--giris-fg); background: var(--giris-bg); border-color: var(--giris-bd); }
+    .badge-cikis { color: var(--cikis-fg); background: var(--cikis-bg); border-color: var(--cikis-bd); }
+    .badge-iade { color: var(--iade-fg); background: var(--iade-bg); border-color: var(--iade-bd); }
+    .badge-kritik { color: var(--kritik-fg); background: var(--kritik-bg); border-color: var(--kritik-bd); }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-surface); }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+    th {
+      background: var(--bg-surface-alt); color: var(--text-secondary);
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 12px 16px; border-bottom: 1px solid var(--border-subtle);
+    }
+    td { padding: 14px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">Y</div>
+        <div>
+          <h1 style="font-size: 20px;">YSR DEPO</h1>
+          <div class="subtitle">ENDÜSTRİYEL AYDINLIK &amp; NET • v1.0</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary">+ Yeni Sevkiyat</button>
+        <button class="btn btn-secondary">İrsaliye Tara</button>
+      </div>
+    </header>
+
+    <section>
+      <div class="section-title">Özet Göstergeler</div>
+      <div class="grid-4">
+        <div class="card">
+          <div class="kpi-label">Bugünkü Giriş</div>
+          <div class="kpi-val" style="color: var(--giris-fg);">+142</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Aktif Sevkiyat (Çıkış)</div>
+          <div class="kpi-val" style="color: var(--cikis-fg);">38</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Bekleyen İade</div>
+          <div class="kpi-val" style="color: var(--iade-fg);">7</div>
+        </div>
+        <div class="card" style="border-color: var(--kritik-bd); background: #FFFDFD;">
+          <div class="kpi-label" style="color: var(--kritik-fg);">Kritik Stok Uyarısı</div>
+          <div class="kpi-val" style="color: var(--kritik-fg);">12</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">Renk Sistemi</div>
+      <div class="swatch-row">
+        <div class="swatch"><div class="swatch-color" style="background:#F4F3F0"></div><div class="swatch-info"><div class="swatch-name">Sıcak Beton</div><div class="swatch-hex">#F4F3F0</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#18191B"></div><div class="swatch-info"><div class="swatch-name">Asfalt Karbon</div><div class="swatch-hex">#18191B</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#D9531E"></div><div class="swatch-info"><div class="swatch-name">Güvenlik Turuncusu</div><div class="swatch-hex">#D9531E</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#0F766E"></div><div class="swatch-info"><div class="swatch-name">Giriş (Kabul)</div><div class="swatch-hex">#0F766E</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#1D4ED8"></div><div class="swatch-info"><div class="swatch-name">Çıkış (Sevk)</div><div class="swatch-hex">#1D4ED8</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#B45309"></div><div class="swatch-info"><div class="swatch-name">İade</div><div class="swatch-hex">#B45309</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#B91C1C"></div><div class="swatch-info"><div class="swatch-name">Kritik Stok</div><div class="swatch-hex">#B91C1C</div></div></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">Saha Kontrolleri (Min 44px Dokunma Hedefi)</div>
+      <div class="card controls">
+        <input class="input" type="text" placeholder="Malzeme kodu veya irsaliye ara..." />
+        <button class="btn btn-primary">Filtrele</button>
+        <button class="btn btn-secondary">Sıfırla</button>
+        <span class="badge badge-giris">GİRİŞ</span>
+        <span class="badge badge-cikis">ÇIKIŞ</span>
+        <span class="badge badge-iade">İADE</span>
+        <span class="badge badge-kritik">KRİTİK STOK</span>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">Son Depo Hareketleri</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>İrsaliye / Kod</th>
+              <th>Malzeme</th>
+              <th>Şantiye</th>
+              <th>Durum</th>
+              <th style="text-align:right;">Miktar</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">IRS-2026-0841</td>
+              <td><strong>Nervürlü İnşaat Demiri Ø12</strong></td>
+              <td>Kuzey Marmara Lot-4</td>
+              <td><span class="badge badge-cikis">ÇIKIŞ</span></td>
+              <td class="mono" style="text-align:right;">14.500 kg</td>
+            </tr>
+            <tr>
+              <td class="mono">IRS-2026-0840</td>
+              <td><strong>CEM I 42.5 R Çimento (Torba)</strong></td>
+              <td>Merkez Depo</td>
+              <td><span class="badge badge-giris">GİRİŞ</span></td>
+              <td class="mono" style="text-align:right;">+400 ad</td>
+            </tr>
+            <tr>
+              <td class="mono">IRS-2026-0839</td>
+              <td><strong>Hilti TE-70 Kırıcı Delici</strong></td>
+              <td>Vaditepe Etap-2</td>
+              <td><span class="badge badge-iade">İADE</span></td>
+              <td class="mono" style="text-align:right;">2 ad</td>
+            </tr>
+            <tr>
+              <td class="mono">STK-00192</td>
+              <td><strong>Plywood Kalıp Tahtası 18mm</strong></td>
+              <td>Merkez Depo</td>
+              <td><span class="badge badge-kritik">KRİTİK STOK</span></td>
+              <td class="mono" style="text-align:right; color: var(--kritik-fg); font-weight:700;">18 plk</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

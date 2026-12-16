@@ -1,0 +1,80 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "name": "YSR Depo — Endüstriyel Aydınlık & Net",
+  "version": "1.0.0",
+  "color": {
+    "bg": {
+      "canvas": { "value": "#F4F3F0", "description": "Warm concrete primary background" },
+      "surface": { "value": "#FFFFFF", "description": "Clean card and table surface" },
+      "surfaceAlt": { "value": "#EAE8E3", "description": "Recessed concrete / table header" },
+      "dark": { "value": "#18191B", "description": "Asphalt header / high-contrast bar" }
+    },
+    "border": {
+      "subtle": { "value": "#D6D3CD", "description": "Hairline steel divider" },
+      "strong": { "value": "#9E9A93", "description": "Input and active card border" }
+    },
+    "text": {
+      "primary": { "value": "#18191B", "description": "Carbon black primary text" },
+      "secondary": { "value": "#4B4E54", "description": "Steel slate secondary text" },
+      "muted": { "value": "#6E7178", "description": "Weathered zinc metadata" },
+      "inverse": { "value": "#FFFFFF", "description": "Text on dark or accent surfaces" }
+    },
+    "accent": {
+      "primary": { "value": "#D9531E", "description": "Safety orange primary CTA" },
+      "hover": { "value": "#B84214", "description": "Safety orange hover state" },
+      "subtle": { "value": "#FCECE5", "description": "Safety orange tint" },
+      "amber": { "value": "#D97706", "description": "Industrial amber highlight" }
+    },
+    "status": {
+      "giris": {
+        "fg": { "value": "#0F766E" },
+        "bg": { "value": "#CCFBF1" },
+        "border": { "value": "#5EEAD4" }
+      },
+      "cikis": {
+        "fg": { "value": "#1D4ED8" },
+        "bg": { "value": "#DBEAFE" },
+        "border": { "value": "#93C5FD" }
+      },
+      "iade": {
+        "fg": { "value": "#B45309" },
+        "bg": { "value": "#FEF3C7" },
+        "border": { "value": "#FCD34D" }
+      },
+      "kritik": {
+        "fg": { "value": "#B91C1C" },
+        "bg": { "value": "#FEE2E2" },
+        "border": { "value": "#FCA5A5" }
+      }
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "display": { "value": "'Space Grotesk', 'Inter', system-ui, sans-serif" },
+      "sans": { "value": "'Inter', system-ui, -apple-system, sans-serif" },
+      "mono": { "value": "'JetBrains Mono', 'IBM Plex Mono', monospace" }
+    },
+    "fontSize": {
+      "xs": { "value": "0.75rem" },
+      "sm": { "value": "0.875rem" },
+      "base": { "value": "1rem" },
+      "lg": { "value": "1.125rem" },
+      "xl": { "value": "1.25rem" },
+      "2xl": { "value": "1.5rem" },
+      "3xl": { "value": "2rem" }
+    }
+  },
+  "spacing": {
+    "touchMin": { "value": "44px", "description": "Minimum touch target for field/gloved use" },
+    "xs": { "value": "4px" },
+    "sm": { "value": "8px" },
+    "md": { "value": "16px" },
+    "lg": { "value": "24px" },
+    "xl": { "value": "32px" }
+  },
+  "radius": {
+    "badge": { "value": "2px" },
+    "control": { "value": "4px" },
+    "card": { "value": "6px" }
+  }
+}
