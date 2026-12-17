@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import MaterialCombobox from "./MaterialCombobox";
 import { addOrder, deleteOrder, receivePartialOrder, updateOrderStatus } from "@/lib/local-store";
 import {
@@ -53,6 +53,8 @@ export default function OrdersView({
   const [submitting, setSubmitting] = useState(false);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "delivered" | "cancelled">("all");
+  const [orderSearch, setOrderSearch] = useState("");
 
   async function handleCreateOrder(e: React.FormEvent) {
     e.preventDefault();
@@ -213,10 +215,40 @@ export default function OrdersView({
 
       {/* Sipariş Listesi */}
       <section className="bg-white border border-[#D6D3CD] rounded-[6px] overflow-hidden">
-        <div className="px-4 py-3 bg-[#EAE8E3] border-b border-[#D6D3CD]">
+        <div className="px-4 py-3 bg-[#EAE8E3] border-b border-[#D6D3CD] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 className="font-display font-bold text-base text-[#18191B]">
             Sipariş Listesi ({orders.length})
           </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { id: "all", label: "Tümü" },
+                { id: "active", label: "Aktif" },
+                { id: "delivered", label: "Teslim Alındı" },
+                { id: "cancelled", label: "İptal" },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setStatusFilter(f.id)}
+                className={`min-h-[34px] px-2.5 rounded-[4px] text-xs font-semibold border ${
+                  statusFilter === f.id
+                    ? "bg-[#18191B] text-white border-[#18191B]"
+                    : "bg-white text-[#4B4E54] border-[#D6D3CD]"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+            <input
+              type="search"
+              value={orderSearch}
+              onChange={(e) => setOrderSearch(e.target.value)}
+              placeholder="Malzeme, şantiye veya not ara..."
+              className="min-h-[38px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-xs sm:w-52"
+            />
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -240,7 +272,20 @@ export default function OrdersView({
                   </td>
                 </tr>
               ) : (
-                orders.map((ord) => (
+                orders
+                  .filter((ord) => {
+                    if (statusFilter === "active" && ord.status !== "Sipariş Verildi" && ord.status !== "Yolda") return false;
+                    if (statusFilter === "delivered" && ord.status !== "Teslim Alındı") return false;
+                    if (statusFilter === "cancelled" && ord.status !== "İptal") return false;
+                    const q = orderSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      (ord.material_name || "").toLowerCase().includes(q) ||
+                      (ord.site_name || "").toLowerCase().includes(q) ||
+                      (ord.note || "").toLowerCase().includes(q)
+                    );
+                  })
+                  .map((ord) => (
                   <tr key={ord.id} className="hover:bg-[#F4F3F0]/60">
                     <td className="py-3 px-4 whitespace-nowrap">
                       <span

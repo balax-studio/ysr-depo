@@ -69,7 +69,11 @@ export default function DashboardView({
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#D6D3CD] rounded-[6px] p-4">
+        <button
+          type="button"
+          onClick={() => onNavigate("materials")}
+          className="text-left bg-white hover:border-[#D9531E] border border-[#D6D3CD] rounded-[6px] p-4 transition-colors"
+        >
           <div className="text-xs font-semibold uppercase tracking-wider text-[#6E7178]">
             Toplam Malzeme
           </div>
@@ -77,13 +81,15 @@ export default function DashboardView({
             {materials.length}
           </div>
           <div className="mt-1 text-xs text-[#4B4E54]">Kayıtlı stok kalemi</div>
-        </div>
+        </button>
 
-        <div
-          className={`border rounded-[6px] p-4 ${
+        <button
+          type="button"
+          onClick={() => onNavigate("materials")}
+          className={`text-left border rounded-[6px] p-4 transition-colors ${
             criticalMaterials.length > 0
-              ? "bg-[#FEE2E2] border-[#FCA5A5]"
-              : "bg-white border-[#D6D3CD]"
+              ? "bg-[#FEE2E2] border-[#FCA5A5] hover:border-[#B91C1C]"
+              : "bg-white border-[#D6D3CD] hover:border-[#D9531E]"
           }`}
         >
           <div
@@ -107,9 +113,13 @@ export default function DashboardView({
           >
             Minimum eşik altı kalem
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white border border-[#D6D3CD] rounded-[6px] p-4">
+        <button
+          type="button"
+          onClick={() => onNavigate("orders")}
+          className="text-left bg-white hover:border-[#D9531E] border border-[#D6D3CD] rounded-[6px] p-4 transition-colors"
+        >
           <div className="text-xs font-semibold uppercase tracking-wider text-[#6E7178]">
             Aktif Siparişler
           </div>
@@ -117,9 +127,13 @@ export default function DashboardView({
             {activeOrders.length}
           </div>
           <div className="mt-1 text-xs text-[#4B4E54]">Sipariş verildi / Yolda</div>
-        </div>
+        </button>
 
-        <div className="bg-white border border-[#D6D3CD] rounded-[6px] p-4">
+        <button
+          type="button"
+          onClick={() => onNavigate("movements")}
+          className="text-left bg-white hover:border-[#D9531E] border border-[#D6D3CD] rounded-[6px] p-4 transition-colors"
+        >
           <div className="text-xs font-semibold uppercase tracking-wider text-[#6E7178]">
             Bugünkü Hareketler
           </div>
@@ -127,7 +141,7 @@ export default function DashboardView({
             {todayMovements.length}
           </div>
           <div className="mt-1 text-xs text-[#4B4E54]">Giriş, çıkış ve iade</div>
-        </div>
+        </button>
       </div>
 
       {/* Two-Column Detail Grid */}
