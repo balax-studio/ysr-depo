@@ -25,6 +25,7 @@ interface AppShellProps {
   onAddStaff: (payload: { name: string; role: string; phone: string }) => Promise<void>;
   criticalCount: number;
   currentUser?: { username: string; displayName: string };
+  onSyncCloud?: () => Promise<void>;
   materials?: Material[];
   sites?: Site[];
   orders?: Order[];
@@ -46,10 +47,11 @@ export default function AppShell({
   onTabChange,
   staffList,
   activeStaffId,
-  onSelectStaff,
+  onSelectStaff: _onSelectStaff,
   onAddStaff,
   criticalCount,
   currentUser,
+  onSyncCloud,
   materials = [],
   sites = [],
   orders = [],
@@ -64,7 +66,13 @@ export default function AppShell({
   const [error, setError] = useState<string | null>(null);
   const [syncState, setSyncState] = useState<SyncState>(() => getSyncState());
   const [cloudState, setCloudState] = useState<CloudSyncState>(() => getCloudState());
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    if (typeof window !== "undefined" && window.localStorage.getItem("ysr_theme_v1") === "dark") {
+      return "dark";
+    }
+    return "light";
+  });
+  const [mountNow] = useState<number>(() => Date.now());
   const [showProfile, setShowProfile] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
@@ -74,11 +82,10 @@ export default function AppShell({
   const [passMsg, setPassMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("ysr_theme_v1");
-    if (saved === "dark") {
-      setTheme("dark");
-      document.documentElement.setAttribute("data-theme", "dark");
-    }
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
     const unsub1 = subscribeSyncState(setSyncState);
     const unsub2 = subscribeCloudState(setCloudState);
     const onKey = (e: KeyboardEvent) => {
@@ -179,7 +186,7 @@ export default function AppShell({
                 (t) =>
                   t.status === "Şantiyede" &&
                   t.updated_at &&
-                  Date.now() - Date.parse(t.updated_at.replace(" ", "T")) > 30 * 24 * 60 * 60 * 1000
+                  mountNow - Date.parse(t.updated_at.replace(" ", "T")) > 30 * 24 * 60 * 60 * 1000
               ).length;
               const notifCount = criticalCount + activeOrdersCount + over30ToolsCount;
               return (
@@ -246,7 +253,7 @@ export default function AppShell({
 
             <button
               type="button"
-              onClick={() => void syncFromCloud()}
+              onClick={() => void (onSyncCloud ? onSyncCloud() : syncFromCloud())}
               title={
                 cloudState.error
                   ? cloudState.error

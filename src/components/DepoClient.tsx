@@ -30,10 +30,9 @@ const STAFF_STORAGE_KEY = "ysr_active_staff_id";
 
 interface DepoClientProps {
   currentUser: { username: string; displayName: string };
-  onLogout?: () => void;
 }
 
-export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
+export default function DepoClient({ currentUser }: DepoClientProps) {
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [staffList, setStaffList] = useState<Staff[]>([]);
   const [activeStaffId, setActiveStaffId] = useState<number | null>(null);
@@ -78,10 +77,12 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentUser.displayName]);
 
   useEffect(() => {
-    void fetchAll();
+    const bootTimer = window.setTimeout(() => {
+      void fetchAll();
+    }, 0);
     void restoreSavedFolder();
     const runSync = () => {
       void syncFromCloud().then((updated) => {
@@ -94,6 +95,7 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
       if (document.visibilityState === "visible") runSync();
     }, 15000);
     return () => {
+      window.clearTimeout(bootTimer);
       window.removeEventListener("online", runSync);
       window.clearInterval(timer);
     };
@@ -128,6 +130,10 @@ export default function DepoClient({ currentUser, onLogout }: DepoClientProps) {
       onAddStaff={handleAddStaff}
       criticalCount={criticalCount}
       currentUser={currentUser}
+      onSyncCloud={async () => {
+        await syncFromCloud();
+        await fetchAll();
+      }}
       materials={materials}
       sites={sites}
       orders={orders}

@@ -10,13 +10,16 @@ export default function HomePage() {
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    setUser(getSession());
-    setChecked(true);
+    const id = window.setTimeout(() => {
+      setUser(getSession());
+      setChecked(true);
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   if (!checked) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F4F3F0] text-[#1A1D1E] font-mono text-sm">
+      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-[#0F172A] font-mono text-sm">
         Yükleniyor...
       </div>
     );
@@ -26,5 +29,5 @@ export default function HomePage() {
     return <LoginView onSuccess={(u) => setUser(u)} />;
   }
 
-  return <DepoClient currentUser={user} onLogout={() => setUser(null)} />;
+  return <DepoClient currentUser={user} />;
 }

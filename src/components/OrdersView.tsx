@@ -54,18 +54,6 @@ export default function OrdersView({
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (activeStaffId && !orderedByStaffId) {
-      setOrderedByStaffId(String(activeStaffId));
-    }
-  }, [activeStaffId, orderedByStaffId]);
-
-  useEffect(() => {
-    if (materials.length > 0 && !materialId) {
-      setMaterialId(String(materials[0].id));
-    }
-  }, [materials, materialId]);
-
   async function handleCreateOrder(e: React.FormEvent) {
     e.preventDefault();
     setError(null);

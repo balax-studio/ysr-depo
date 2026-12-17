@@ -161,22 +161,6 @@ export default function MovementsView({
   const [filterDate, setFilterDate] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  useEffect(() => {
-    if (activeStaffId && !staffId) {
-      setStaffId(String(activeStaffId));
-    }
-  }, [activeStaffId, staffId]);
-
-  useEffect(() => {
-    if (materials.length > 0) {
-      setRows((prev) =>
-        prev.map((r, idx) =>
-          idx === 0 && !r.material_id ? { ...r, material_id: String(materials[0].id) } : r
-        )
-      );
-    }
-  }, [materials]);
-
   function addRow() {
     setRows((prev) => [
       ...prev,
@@ -801,7 +785,7 @@ export default function MovementsView({
             <tbody className="divide-y divide-[#D6D3CD] text-sm">
               {filteredMovements.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 px-4 text-center text-[#6E7178]">
+                  <td colSpan={9} className="py-8 px-4 text-center text-[#6E7178]">
                     Kayıt bulunamadı.
                   </td>
                 </tr>
@@ -826,6 +810,11 @@ export default function MovementsView({
                     </td>
                     <td className="py-3 px-4 text-[#4B4E54]">
                       {mv.site_name ?? "Ana Depo"}
+                      {mv.depot_name && mv.depot_name !== "Ana Depo" && (
+                        <div className="text-[11px] text-[#0F766E] font-medium">
+                          {mv.depot_name}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-[#4B4E54]">{mv.staff_name ?? "-"}</td>
                     <td className="py-3 px-4 text-[#4B4E54]">{mv.requested_by || "-"}</td>

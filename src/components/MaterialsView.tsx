@@ -190,8 +190,36 @@ export default function MaterialsView({
               type="text"
               value={brand}
               onChange={(e) => setBrand(e.target.value)}
-              placeholder="Örn: Akçansa / Kalekim"
+              placeholder="Örn: GF Hakan / Duyar"
               className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm text-[#18191B] focus:outline-none focus:border-[#D9531E]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#4B4E54] mb-1">
+              Raf / Göz
+            </label>
+            <input
+              type="text"
+              value={shelf}
+              onChange={(e) => setShelf(e.target.value)}
+              placeholder="Örn: A2-R3"
+              className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm font-mono text-[#18191B] focus:outline-none focus:border-[#D9531E]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#4B4E54] mb-1">
+              Birim Fiyat (₺)
+            </label>
+            <input
+              type="number"
+              step="any"
+              min="0"
+              value={unitPrice}
+              onChange={(e) => setUnitPrice(e.target.value)}
+              placeholder="0"
+              className="w-full min-h-[44px] px-3 rounded-[4px] bg-white border border-[#9E9A93] text-sm font-mono text-[#18191B] focus:outline-none focus:border-[#D9531E]"
             />
           </div>
 
@@ -470,7 +498,7 @@ export default function MaterialsView({
             <tbody className="divide-y divide-[#D6D3CD] text-sm">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 px-4 text-center text-[#6E7178]">
+                  <td colSpan={6} className="py-8 px-4 text-center text-[#6E7178]">
                     Malzeme bulunamadı.
                   </td>
                 </tr>
